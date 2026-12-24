@@ -149,13 +149,19 @@ function subjects(c) { // everything in pixels of the sampled frame c
   return list;
 }
 const pause = ms => new Promise(r => setTimeout(r, ms));
+// Who the photo is really of: the most prominent person or animal that fills a fair part of it
+function who(subs, c) {
+  let best = null, top = .08;
+  for (const s of subs) { const k = sort(s.name); if (k !== 'person' && k !== 'animal') continue; const a = Math.max(0, Math.min(c.x + c.w, s.x + s.w) - Math.max(c.x, s.x)) * Math.max(0, Math.min(c.y + c.h, s.y + s.h) - Math.max(c.y, s.y)) / (c.w * c.h); if (a * s.score > top) { top = a * s.score; best = k; } }
+  return best;
+}
 function look(f) { // judge the current view
   const k = Math.min(1, 960 / Math.max(W, H)), c = mk(W * k, H * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
   const at = { dx: motion?.dx || 0, dy: motion?.dy || 0 };
   const sub = subjects(c).map(s => ({ ...s, x: s.x / k, y: s.y / k, w: s.w / k, h: s.h / k, face: s.face && { x: s.face.x / k, y: s.face.y / k } }));
   const kk = 120 / Math.max(W, H), t = mk(W * kk, H * kk), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height);
   const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, rate, main } = suggest(sal, sub, W, H, SHAPES[shape], 1);
-  const p = picks[0], q = mk(96, 96 / SHAPES[shape]), qg = q.getContext('2d'); qg.drawImage(c, p.x * k, p.y * k, p.w * k, p.h * k, 0, 0, q.width, q.height); const about = main[0] && sort(main[0].name), style = pickLook(measure(qg.getImageData(0, 0, q.width, q.height)), about);
+  const p = picks[0], q = mk(96, 96 / SHAPES[shape]), qg = q.getContext('2d'); qg.drawImage(c, p.x * k, p.y * k, p.w * k, p.h * k, 0, 0, q.width, q.height); const about = who(sub, p) || (main[0] && sort(main[0].name)), style = pickLook(measure(qg.getImageData(0, 0, q.width, q.height)), about);
   let sharp = 0; for (let i = 1; i < f.g.length; i++) sharp += Math.abs(f.g[i] - f.g[i - 1]); c.width = 0;
   return { ...at, f, crop: picks[0], rate, light: sal.light, sharp, about, style };
 }
@@ -254,12 +260,13 @@ $('snap').onclick = async () => {
   if (!bw || v.readyState < 2 || $('snap').disabled) return; $('snap').disabled = true;
   try {
     if (lock?.busy) await settled;
-    const z = view.z * hw, about = lock?.about, set = lock?.style; $('flash').className = 'on'; setTimeout(() => $('flash').className = '', 60);
+    const z = view.z * hw, set = lock?.style; let about = lock?.about; $('flash').className = 'on'; setTimeout(() => $('flash').className = '', 60);
     const [a, b] = await Promise.all([burst(), photo().catch(e => (console.warn(e), null))]); let c = a;
     if (b && b.width > a.width * 1.05 && detail(b, a.width).detail > detail(a, a.width).detail * .85) c = b;
     window.lastShot = { from: c === b ? 'photo' : 'video', width: c.width }; hint('Finishing your photo…', 0); await pause(30);
     const soft = detail(c, Math.min(1200, c.width)), up = clamp(1600 / c.width, 1, 1.6), k = Math.min(up, Math.sqrt(12e6 / (c.width * c.height)));
     if (Math.abs(k - 1) > .02) { const n = mk(c.width * k, c.height * k), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    if (!set) try { const k = 640 / Math.max(c.width, c.height), t = mk(c.width * k, c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); const subs = subjects(t); about = who(subs, { x: 0, y: 0, w: t.width, h: t.height }) || (subs[0] && sort(subs[0].name)); } catch (e) { console.warn(e); }
     const raw = await jpeg(c, .92), g = c.getContext('2d', { willReadFrequently: true }), s1 = mk(160, 160 * c.height / c.width), sg1 = s1.getContext('2d'); sg1.drawImage(c, 0, 0, s1.width, s1.height);
     const m = measure(sg1.getImageData(0, 0, s1.width, s1.height)), look = set || pickLook(m, about);
     g.putImageData(develop(g.getImageData(0, 0, c.width, c.height), look, m), 0, 0); const blob = await jpeg(c, .94); c.width = 0; if (!blob) throw new Error('no picture');
