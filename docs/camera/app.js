@@ -1,11 +1,12 @@
-import { saliency, suggest, Tracker, kind } from './finder.js';
+import { saliency, suggest, Tracker, Motion } from './finder.js';
 import { openFramer } from './frame.js';
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const v = $('v'), box = $('box');
 const SHAPES = { '3:4': 3 / 4, '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '4:3': 4 / 3, '16:9': 16 / 9 };
 const mem = (k, x) => { try { if (x === undefined) return localStorage['sight-' + k]; localStorage['sight-' + k] = x; } catch { } };
+const ring = Object.assign(document.createElement('div'), { id: 'ring', hidden: true, innerHTML: '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' }); $('flipper').append(ring);
 let shape = SHAPES[mem('shape')] ? mem('shape') : '3:4', back = true, stream = null, W = 0, H = 0, bw = 0, boxW = 0;
-let view = { x: 0, y: 0, z: 1 }, aim = { ...view }, found = null, lock = null, busy = false, eyes = null;
+let view = { x: 0, y: 0, z: 1 }, aim = { ...view }, motion = null, guide = null, lock = null, busy = false, eyes = null;
 const mk = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 
 // ---------- hints ----------
@@ -40,10 +41,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 const fit = c => { const w = bw / c.z, h = w / SHAPES[shape]; return { z: c.z, x: clamp(c.x, w / 2, W - w / 2), y: clamp(c.y, h / 2, H - h / 2) }; };
 function show() {
   const k = boxW / bw; v.style.transform = `translate(${boxW / 2 - view.x * k * view.z}px,${boxW / SHAPES[shape] / 2 - view.y * k * view.z}px) scale(${view.z})`;
-  $('wide').textContent = view.z.toFixed(1) + '× · Reset'; $('wide').hidden = !lock && view.z < 1.03;
+  $('wide').textContent = view.z.toFixed(1) + '× · Reset'; $('wide').hidden = !lock && !guide && view.z < 1.03;
 }
 function release() {
-  found = lock = null; aim = { x: W / 2, y: H / 2, z: 1 }; box.classList.remove('lock');
+  motion = guide = lock = null; ring.hidden = true; aim = { x: W / 2, y: H / 2, z: 1 }; box.classList.remove('lock');
 }
 $('wide').onclick = () => { release(); hint(''); };
 
@@ -58,21 +59,37 @@ function grey() {
 let seen = -1, away = 0;
 function loop() {
   requestAnimationFrame(loop); if (!bw || v.readyState < 2) return;
-  if (lock && v.currentTime !== seen) {
-    seen = v.currentTime; const f = grey(), c = lock.crop, s = { x: c.x * f.k, y: c.y * f.k, w: c.w * f.k, h: c.h * f.k };
-    if (!lock.t.step(f.g, s)) { release(); hint('The view changed. Tap Find best shot again.'); }
-    else {
-      const want = { x: c.x + c.w / 2 + lock.t.dx / f.k, y: c.y + c.h / 2 + lock.t.dy / f.k, z: c.z }; aim = fit(want);
-      const ex = (want.x - aim.x) / c.w, ey = (want.y - aim.y) / c.h; // drifted past the edge of what the camera sees
-      if (Math.max(Math.abs(ex), Math.abs(ey)) > .06) { away = 1; const l = back ? ex < 0 : ex > 0; hint(Math.abs(ex) > Math.abs(ey) ? (l ? '← Turn a little left' : 'Turn a little right →') : ey < 0 ? '↑ Tilt up a little' : '↓ Tilt down a little', 0); }
-      else if (away) { away = 0; hint('This is the shot. Take it.', 0); }
-    }
+  if ((lock || motion) && v.currentTime !== seen) {
+    seen = v.currentTime; const f = grey();
+    if (motion && !motion.follow(f.g)) { // moved too fast: anything seen before can't be found again
+      if (guide) { release(); here(); } else { motion = new Motion(f.g, f.w, f.h); seenShots = []; hint('A little slower', 0); }
+    } else if (guide) steer(f);
+    else if (lock) keep(f);
   }
   const e = lock && Math.abs(view.z / aim.z - 1) < .02 ? .45 : .16;
   view.x += (aim.x - view.x) * e; view.y += (aim.y - view.y) * e; view.z += (aim.z - view.z) * e; view = fit(view); show();
 }
 
+// Words for where to point the phone, given how far off the framing is
+const way = (x, y) => { const l = back ? x < 0 : x > 0; return Math.abs(x) > Math.abs(y) ? (l ? '← Turn left' : 'Turn right →') : y < 0 ? '↑ Tilt up' : '↓ Tilt down'; };
+function off(c, dx, dy) { const want = { x: c.x + c.w / 2 + dx, y: c.y + c.h / 2 + dy, z: c.z }, near = fit(want); return { want, near, x: (want.x - near.x) / c.w, y: (want.y - near.y) / c.h }; }
+function keep(f) {
+  const c = lock.crop;
+  if (!lock.t.step(f.g, { x: c.x * f.k, y: c.y * f.k, w: c.w * f.k, h: c.h * f.k })) { const early = performance.now() - lock.at < 2000; release(); if (early) here(); else hint('The view changed. Tap Find best shot again.'); return; }
+  const o = off(c, lock.t.dx / f.k, lock.t.dy / f.k); aim = o.near;
+  if (Math.max(Math.abs(o.x), Math.abs(o.y)) > .06) { away = 1; hint(way(o.x, o.y) + ' a little', 0); } else if (away) { away = 0; hint(DONE, 0); }
+}
+function steer(f) { // bring the phone back to the best spot, then zoom in
+  const o = off(guide.crop, (motion.dx - guide.dx) / f.k, (motion.dy - guide.dy) / f.k), far = Math.max(Math.abs(o.x), Math.abs(o.y));
+  if (far < .04) return lockOn(guide, motion.dx - guide.dx, motion.dy - guide.dy);
+  if (performance.now() - guide.at > 15000) { release(); return here(); }
+  const k = boxW / bw * view.z, h = boxW / SHAPES[shape], m = 44, x = (o.want.x - view.x) * k + boxW / 2, y = (o.want.y - view.y) * k + h / 2;
+  ring.hidden = false; ring.style.transform = `translate(${clamp(x, m, boxW - m)}px,${clamp(y, m, h - m)}px)`; ring.firstChild.style.transform = `rotate(${Math.atan2(o.y, o.x)}rad)`;
+  hint(way(o.x, o.y) + ' to the best shot', 0);
+}
+
 // ---------- finding the shot ----------
+const DONE = 'This is the shot. Take it.'; let seenShots = [];
 async function wake() {
   try {
     const { FilesetResolver, ObjectDetector, FaceDetector } = await import('./vendor/vision_bundle.mjs');
@@ -101,37 +118,47 @@ function subjects(c) { // everything in pixels of the sampled frame c
   return list;
 }
 const pause = ms => new Promise(r => setTimeout(r, ms));
-$('find').onclick = async () => {
-  if (busy || !bw) return; busy = true; release(); $('find').disabled = true; $('find').textContent = 'Looking…'; $('scan').hidden = false; hint('Hold still', 0);
-  try {
-    let shot, sub; await pause(450);
-    for (let i = 0; i < 3; i++) { // try a few frames if the first shows no clear subject
-      const k = Math.min(1, 960 / Math.max(W, H)), c = mk(W * k, H * k), f = grey(); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      await pause(30); sub = subjects(c).map(s => ({ ...s, x: s.x / k, y: s.y / k, w: s.w / k, h: s.h / k, face: s.face && { x: s.face.x / k, y: s.face.y / k } })); shot = { c, f, k };
-      if (sub.some(s => s.name === 'person' || s.score > .45)) break; await pause(150);
-    }
-    const kk = 120 / Math.max(W, H), t = mk(W * kk, H * kk), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(shot.c, 0, 0, t.width, t.height);
-    const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, main } = suggest(sal, sub, W, H, SHAPES[shape], 1);
-    found = { ...shot, best: picks[0] };
-    lockOn();
-    const m = main[0], e = .012; let tip = '';
-    if (sal.light < 38) tip = "It's dark here. More light will help.";
-    else if (m && m.w < W * .9) { const l = m.x < W * e, r = m.x + m.w > W * (1 - e); if (l !== r) tip = `Turn ${l === back ? 'left' : 'right'} to fit all of the ${kind(m.name)}, then try again`; }
-    if (tip) hint(tip, 5000);
-  } catch (e) { console.error(e); hint("Couldn't read that view. Try again."); }
-  busy = false; $('scan').hidden = true; $('find').disabled = false; $('find').textContent = found ? 'Find again' : 'Find best shot';
-};
-function lockOn() {
-  const p = found.best, { f } = found;
-  lock = { crop: p, t: new Tracker(f.g, f.w, f.h, { x: p.x * f.k, y: p.y * f.k, w: p.w * f.k, h: p.h * f.k }) };
-  aim = fit({ x: p.x + p.w / 2, y: p.y + p.h / 2, z: p.z }); box.classList.add('lock'); away = 0; hint('This is the shot. Take it.', 0);
+function look(f) { // judge the current view
+  const k = Math.min(1, 960 / Math.max(W, H)), c = mk(W * k, H * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const at = { dx: motion?.dx || 0, dy: motion?.dy || 0 };
+  const sub = subjects(c).map(s => ({ ...s, x: s.x / k, y: s.y / k, w: s.w / k, h: s.h / k, face: s.face && { x: s.face.x / k, y: s.face.y / k } }));
+  const kk = 120 / Math.max(W, H), t = mk(W * kk, H * kk), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height);
+  const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, rate } = suggest(sal, sub, W, H, SHAPES[shape], 1);
+  let sharp = 0; for (let i = 1; i < f.g.length; i++) sharp += Math.abs(f.g[i] - f.g[i - 1]); c.width = 0;
+  return { ...at, f, crop: picks[0], rate, light: sal.light, sharp };
 }
+function lockOn(b, dx = 0, dy = 0) {
+  const { f, crop: p } = b; motion = guide = null; ring.hidden = true;
+  const t = new Tracker(f.g, f.w, f.h, { x: p.x * f.k, y: p.y * f.k, w: p.w * f.k, h: p.h * f.k }); t.dx = dx; t.dy = dy; t.reach = 18;
+  lock = { crop: p, t, at: performance.now() }; aim = off(p, dx / f.k, dy / f.k).near; box.classList.add('lock'); away = 0; hint(b.light < 38 ? "This is the shot, but it's dark. Hold very still." : DONE, 0);
+}
+function here() { try { lockOn(look(grey())); } catch (e) { console.error(e); hint("Couldn't read that view. Try again."); } } // best shot in the current view only
+$('find').onclick = async () => {
+  if (busy || !bw) return; busy = true; release(); $('find').disabled = true; $('find').textContent = 'Looking…'; $('scan').hidden = false; hint('Slowly move your phone around the scene', 0);
+  try {
+    const f0 = grey(), start = performance.now(), track = []; const me = motion = new Motion(f0.g, f0.w, f0.h); seenShots = [];
+    for (; ;) {
+      await pause(180); if (!motion) break; // cancelled
+      const f = grey(); if (!motion.follow(f.g)) continue;
+      const s = look(f); seenShots.push(s); track.push(s);
+      const t = performance.now() - start, wide = Math.max(...track.map(a => Math.max(Math.abs(a.dx) / f.w, Math.abs(a.dy) / f.h)));
+      const past = track.filter(a => (a.t ??= t) < t - 700).at(-1), still = past && Math.hypot(past.dx - s.dx, past.dy - s.dy) < f.w * .03;
+      if (t > 7000 || (t > 2400 && (wide < .06 || still) && motion === me) || (t > 4000 && still)) break;
+    }
+    if (motion && seenShots.length) {
+      const top = Math.max(...seenShots.map(s => s.sharp)), score = s => s.rate - 1.5 * (1 - s.sharp / top); // blurred views lose
+      const b = seenShots.reduce((a, s) => score(s) > score(a) ? s : a); seenShots = [];
+      guide = { ...b, at: performance.now() }; steer(grey());
+    } else if (motion) { release(); here(); }
+  } catch (e) { console.error(e); release(); hint("Couldn't read that view. Try again."); }
+  busy = false; $('scan').hidden = true; $('find').disabled = false; $('find').textContent = lock || guide ? 'Find again' : 'Find best shot';
+};
 
 // ---------- pinch and drag by hand ----------
 const pts = new Map();
 box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); });
 addEventListener('pointermove', e => {
-  const q = pts.get(e.pointerId); if (!q || !bw) return; const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+  const q = pts.get(e.pointerId); if (!q || !bw || busy || guide) return; const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
   const n = pts.size, g0 = n > 1 ? gap() : 1, dx = e.clientX - q[0], dy = e.clientY - q[1]; if (n < 2 && view.z < 1.03 && !lock) return;
   if (n < 2 && !q[2] && Math.hypot(dx, dy) < 8) return; q[2] = 1;
   q[0] = e.clientX; q[1] = e.clientY; if (lock) { const now = { ...view }; release(); aim = now; }

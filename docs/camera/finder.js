@@ -32,13 +32,15 @@ export function saliency({ data, width: w, height: h }) {
 
 // subjects: [{name, score, x, y, w, h, face?:{x,y}}] in frame pixels. Returns crops, best first.
 export function suggest(sal, subjects, W, H, aspect, count = 3) {
-  const bw = Math.min(W, H * aspect), maxZ = clamp(bw / 640, 1.4, 4);
+  const bw = Math.min(W, H * aspect), maxZ = clamp(bw / 460, 1.5, 4.5);
   const subs = subjects.map(s => {
     const x = clamp(s.x, 0, W), y = clamp(s.y, 0, H), w = clamp(s.x + s.w, 0, W) - x, h = clamp(s.y + s.h, 0, H) - y;
     const mid = 1 - .45 * Math.min(1, Math.hypot((x + w / 2) / W - .5, (y + h / 2) / H - .5) * 1.6);
     return { ...s, x, y, w, h, weight: interest(s.name) * s.score * mid * Math.pow(w * h / (W * H), .3) };
   }).filter(s => s.w * s.h > W * H * .002).sort((a, b) => b.weight - a.weight);
-  const main = subs.filter(s => s.weight > .5 * subs[0].weight).slice(0, 5), all = main.reduce((a, s) => a + s.weight, 0);
+  const alive = n => kind(n) !== 'subject', lead = subs[0]; // commit to people or animals over things nearby
+  const main = subs.filter(s => s === lead || (s.weight > .6 * lead.weight && (!alive(lead.name) || kind(s.name) === kind(lead.name)))).slice(0, 5), all = main.reduce((a, s) => a + s.weight, 0);
+  const near = subs.filter(s => !main.includes(s) && alive(s.name) && s.score > .4); // others who shouldn't be sliced by the edge
   const people = main.length && main[0].name === 'person';
   const sizes = []; for (let z = 1; z <= maxZ + .001; z *= 1.13) sizes.push(z);
   const out = [];
@@ -51,7 +53,7 @@ export function suggest(sal, subjects, W, H, aspect, count = 3) {
       // centre of interest, from the four quarters
       const q = (a, b) => sal.part((x + a * w / 3) / W, (y + b * h / 3) / H, (x + (a + 1) * w / 3) / W, (y + (b + 1) * h / 3) / H) / (inside || 1);
       let cx = 0, cy = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { cx += q(a, b) * (a + .5) / 3; cy += q(a, b) * (b + .5) / 3; }
-      let s = 2.4 * (inside - .82 * area) + .8 * bell(cx - .5, .1) + .4 * bell(cy - .54, .1) - .3 * busyEdge - .25 * Math.max(0, z - 1.9), hz = 0;
+      let s = 2.4 * (inside - .82 * area) + .8 * bell(cx - .5, .1) + .4 * bell(cy - .54, .1) - .3 * busyEdge + .5 * Math.min(1, (z - 1) / .5) - .25 * Math.max(0, z - 2.1), hz = 0;
       if (sal.horizon > 0) { const r = (sal.horizon * H - y) / h; if (r > 0 && r < 1) { hz = Math.max(bell(r - 1 / 3, .05), bell(r - 2 / 3, .05)); s += .7 * hz; } }
       return { s, hz };
     }
@@ -65,18 +67,20 @@ export function suggest(sal, subjects, W, H, aspect, count = 3) {
       else {
         g = -.4 - .9 * Math.min(part, 1 - part);
         const onlyBelow = s.name === 'person' && ix0 <= s.x + s.w * .04 && ix1 >= s.x + s.w * .96 && iy0 <= s.y + 1;
-        if (onlyBelow && s.h > s.w * 1.2) g = part > .8 ? -.1 : part > .38 ? .9 : -.5; // waist-up is fine, cut ankles are not
+        if (onlyBelow && s.h > s.w * 1.2) g = part > .8 ? -.1 : part > .38 ? 1.05 : -.5; // waist-up is fine, cut ankles are not
       }
       keep += g * s.weight / all;
       const f = s.face || { x: s.x + s.w / 2, y: s.name === 'person' ? s.y + s.h * .12 : s.y + s.h / 2 };
       fx += f.x * s.weight / all; fy += f.y * s.weight / all;
       if (part > .02) u = [Math.min(u[0], ix0), Math.min(u[1], iy0), Math.max(u[2], ix1), Math.max(u[3], iy1)];
     }
+    let sliced = 0;
+    for (const s of near) { const part = Math.max(0, Math.min(x + w, s.x + s.w) - Math.max(x, s.x)) * Math.max(0, Math.min(y + h, s.y + s.h) - Math.max(y, s.y)) / (s.w * s.h); if (part > .04 && part < .96) sliced += .5 + Math.min(part, 1 - part); }
     const px = (fx - x) / w, py = (fy - y) / h, fill = Math.max((u[2] - u[0]) / w, (u[3] - u[1]) / h);
     const third = Math.max(bell(px - 1 / 3, .05), bell(px - 2 / 3, .05)), centre = bell(px - .5, .05);
     const one = main.length === 1, px1 = Math.max(third, (one ? .93 : 1.1) * centre), py1 = people ? bell(py - .36, .07) : bell(py - .54, .09);
     const head = (u[1] - y) / h; // breathing room above
-    const s = 2.6 * keep + .8 * px1 + .7 * py1 + 1.3 * bell(fill - .7, .17) + .5 * inside - .25 * busyEdge - (head < .04 && u[1] > 2 ? .8 : 0) - .2 * Math.max(0, z - 2.6);
+    const s = 2.6 * keep + .8 * px1 + .7 * py1 + 1.5 * bell(fill - .78, .15) + .5 * Math.min(1, (z - 1) / .5) + .5 * inside - .25 * busyEdge - 1.1 * Math.min(1.5, sliced) - (head < .04 && u[1] > 2 ? .8 : 0) - .2 * Math.max(0, z - 3);
     return { s, third: third > centre, keep, on: px > .1 && px < .9 && py > .1 && py < .9 };
   };
   for (const z of sizes) {
@@ -91,12 +95,15 @@ export function suggest(sal, subjects, W, H, aspect, count = 3) {
   for (const c of out) { if (picks.length === count) break; if (picks.every(p => over(p, c) < .6)) picks.push(c); }
   const who = !main.length ? '' : main.length > 1 && main.every(s => s.name === 'person') ? 'everyone' : 'the ' + kind(main[0].name);
   for (const p of picks) p.why = p.z < 1.1 ? 'Wide works best here' : !main.length ? (p.hz > .6 ? 'Horizon on a third' : 'Closer on the detail') : !p.on ? 'A different angle' : people && p.keep < .97 ? `Closer on ${who}` : p.third ? `Off-centre on ${who}` : `Centred on ${who}`;
-  return { picks, main };
+  // For comparing different views: a strong whole subject beats a weak or cut-off one.
+  const cut = main.filter(s => s.x < W * .01 || s.x + s.w > W * .99 || s.y < H * .01 || (s.name !== 'person' && s.y + s.h > H * .99)).length;
+  const rate = picks[0].s + (main.length ? 1.5 * Math.min(1, main[0].weight * 1.5) - 1.2 * cut / main.length : 0);
+  return { picks, main, rate };
 }
 
 // Follows the chosen scene as the hand moves. Frames are small greyscale arrays.
 export class Tracker {
-  constructor(ref, w, h, crop) { this.w = w; this.h = h; this.dx = 0; this.dy = 0; this.bad = 0; this.take(ref, crop); }
+  constructor(ref, w, h, crop) { this.w = w; this.h = h; this.dx = 0; this.dy = 0; this.bad = 0; this.reach = 12; this.take(ref, crop); }
   take(f, c) { // crop in small-frame pixels, already moved by dx, dy
     this.p = []; const n = 26;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -118,12 +125,23 @@ export class Tracker {
     if (this.dev < 4) return true; // too plain to follow, so stay put
     const a0 = Math.round(this.dx - this.ox), b0 = Math.round(this.dy - this.oy); let best = 1e9, A = a0, B = b0;
     const look = (r, d, ca, cb) => { for (let b = -r; b <= r; b += d) for (let a = -r; a <= r; a += d) { const c = this.cost(f, ca + a, cb + b) * (1 + .002 * (Math.abs(ca + a - a0) + Math.abs(cb + b - b0))); if (c < best) { best = c; A = ca + a; B = cb + b; } } };
-    look(12, 3, a0, b0); look(2, 1, A, B);
+    look(this.reach, 3, a0, b0); look(2, 1, A, B);
     const q = best / this.dev; if (q > .75) { this.bad++; return this.bad < 25; }
     this.bad = 0;
     const sub = (l, r) => { const d = l + r - 2 * best; return l < 1e8 && r < 1e8 && d > 0 ? clamp((l - r) / (2 * d), -.5, .5) : 0; };
     this.dx = this.ox + A + sub(this.cost(f, A - 1, B), this.cost(f, A + 1, B)); this.dy = this.oy + B + sub(this.cost(f, A, B - 1), this.cost(f, A, B + 1));
     if (q > .35 && q < .6) this.take(f, { ...crop, x: crop.x + this.dx, y: crop.y + this.dy });
     return true;
+  }
+}
+
+// Follows the whole view while the phone sweeps, so spots seen earlier can be found again.
+export class Motion extends Tracker {
+  constructor(f, w, h) { super(f, w, h, { x: w * .15, y: h * .15, w: w * .7, h: h * .7 }); this.reach = 24; this.mid = { x: w * .15, y: h * .15, w: w * .7, h: h * .7 }; }
+  follow(f) { // false when the view moved too fast to follow
+    this.step(f, { ...this.mid, x: this.mid.x - this.dx, y: this.mid.y - this.dy });
+    if (!this.bad && Math.max(Math.abs(this.dx - this.ox) / this.w, Math.abs(this.dy - this.oy) / this.h) > .12) this.take(f, this.mid);
+    if (this.dev < 4) this.take(f, this.mid);
+    return this.bad < 6;
   }
 }
