@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tripcut</title>
+<meta name="claude:search" content="Tripcut is a video editor for travel clips. Paste a link to a short video you love and it measures the cuts, beat, colour and text position, then rebuilds that edit from your own clips and saves a vertical MP4. Bright yellow airport-sign look with a phone-shaped preview and a strip of shots. Also known as a TikTok video cloner, beat-sync montage maker or template editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Overpass;font-weight:400;src:url(lib/overpass-400.woff2)}@font-face{font-family:Overpass;font-weight:700;src:url(lib/overpass-700.woff2)}@font-face{font-family:Overpass;font-weight:900;src:url(lib/overpass-900.woff2)}
+:root{color-scheme:light;--sun:#ffcf1f;--ink:#16130a;--paper:#fff;--soft:#fff3bf;--blue:#0050d8;--mute:#5d5638}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.45 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:20px max(16px,4vw) 48px;display:grid;gap:20px 40px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:34px;line-height:1.05;font-weight:900;margin:0;letter-spacing:-.02em}h2{font-size:20px;line-height:1.2;font-weight:900;margin:0 0 10px}p{margin:0}
+.lead{margin-top:6px;max-width:46ch}
+button,input,select,label.btn{font:inherit;color:inherit}
+button,label.btn{min-height:46px;border:0;border-radius:8px;padding:10px 16px;font-weight:700;background:var(--soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:disabled{opacity:.45;cursor:default}.main{background:var(--ink);color:var(--sun)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=text],input[type=url]{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--paper)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}label.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+section{background:var(--paper);border-radius:14px;padding:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 200px}
+.note{font-size:14px;color:var(--mute);margin-top:8px}.bad{color:#a01800;font-weight:700}
+#stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:9/16;width:min(100%,340px);margin:auto}
+#stage canvas,#stage video{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tag{position:absolute;left:12px;top:12px;background:var(--sun);font-size:13px;font-weight:700;padding:4px 9px 3px;border-radius:5px}
+#bar{position:absolute;left:0;bottom:0;height:8px;background:var(--sun);width:0}
+#play{position:absolute;right:12px;bottom:18px;background:var(--sun)}
+.under{width:min(100%,340px);margin:12px auto 0;display:grid;gap:8px}
+#strip{display:flex;gap:4px;overflow-x:auto;padding:4px 4px 10px;margin:0 -4px}
+#strip button{flex:none;width:52px;padding:0;min-height:0;background:none;display:grid;gap:3px;justify-items:stretch;font-size:13px;font-weight:400}
+#strip canvas{width:52px;height:78px;object-fit:cover;border-radius:5px;display:block;background:#ddd}
+#strip [aria-pressed=true] canvas:last-of-type{outline:4px solid var(--blue);outline-offset:-1px}
+.key{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+#clips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}#clips:not(:empty){margin-top:12px}
+.clip{flex:none;width:84px;font-size:13px;position:relative}.clip canvas{width:84px;height:112px;object-fit:cover;border-radius:7px;background:var(--soft);display:block}
+.clip button{position:absolute;right:0;top:0;min-height:44px;width:44px;padding:0;background:none;color:#fff;font-size:22px;text-shadow:0 0 5px #000}
+.clip small{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#styles{display:grid;gap:8px}
+#styles label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;background:var(--soft);border-radius:10px;padding:12px 14px;cursor:pointer;position:relative}
+#styles input{position:absolute;opacity:0}#styles label:has(:checked){background:var(--ink);color:#fff}#styles label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+#styles b{font-size:17px}#styles span{font-size:14px;line-height:1.35}
+.beat{display:flex;gap:2px;height:14px}.beat i{background:currentColor;border-radius:2px;opacity:.85}
+#styles label:has(:checked) .beat i{background:var(--sun);opacity:1}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.facts b{display:block;font-size:24px;line-height:1.1;font-weight:900}.facts span{font-size:13px;color:var(--mute)}
+.field{display:grid;gap:5px;margin-top:12px;font-weight:700}.field small{font-weight:400;font-size:14px;color:var(--mute)}
+#ideas{display:grid;gap:6px;margin-top:10px}#ideas button{justify-content:flex-start;text-align:left;font-weight:400}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px}.tick input{width:22px;height:22px;accent-color:var(--ink)}
+@media(min-width:760px){main{grid-template-columns:340px minmax(0,1fr);align-items:start}header{grid-column:1/-1}#left{position:sticky;top:20px}h1{font-size:44px}}
+#right,#rest{display:grid;gap:16px}
+@media(max-width:759px){#right{display:contents}#link,#mine{order:1}#left{order:2}#rest{order:3}}
+</style></head><body>
+<main>
+<header><h1>Tripcut</h1><p class="lead">Link a video you love. Get the same edit, made from your trip.</p></header>
+<div id="left">
+  <div id="stage"><canvas id="view" width="432" height="768"></canvas><video id="film" playsinline loop controls hidden></video><div id="tag">Sample trip</div><button id="play">Play with sound</button><div id="bar"></div></div>
+  <div class="under"><button class="main" id="make">Make my video</button><button id="save" hidden>Save video</button><p class="note" id="status" role="status"></p></div>
+</div>
+<div id="right">
+  <section id="link"><h2>Clone a video</h2>
+    <form class="row" id="linkform"><input class="grow" type="url" id="url" placeholder="TikTok, Instagram or YouTube link" aria-label="Link to the video to clone" autocomplete="off"><button class="main" id="go">Clone it</button></form>
+    <div class="row" style="margin-top:8px"><label class="btn">Or pick a saved video<input type="file" id="reffile" accept="video/*"></label></div>
+    <p class="note" id="linknote">It copies the cuts, beat, colour and where the words sit. The pictures are always yours.</p>
+    <div class="facts" id="facts" hidden></div>
+  </section>
+  <section id="mine"><h2>Your clips</h2><label class="btn main">Add videos or photos<input type="file" id="files" accept="video/*,image/*" multiple></label>
+    <p class="note" id="clipnote">6 to 15 clips work best. They stay on this device.</p><div id="clips"></div></section>
+  <div id="rest">
+  <section><h2>Style</h2><div id="styles" role="radiogroup" aria-label="Style"></div></section>
+  <section><h2>Shots</h2><div class="key"><span id="key">Tap a shot to change it</span></div><div id="strip"></div>
+    <div class="row" id="tools" hidden><button id="swap">Next best moment</button><button id="early">Earlier</button><button id="late">Later</button></div>
+    <div class="row" style="margin-top:8px"><button id="undo" disabled>Undo</button><button id="matchai" hidden>Match shots with Claude</button></div></section>
+  <section><h2>Words on screen</h2>
+    <label class="field">Hook<input type="text" id="hook" maxlength="90"><small id="hooknote"></small></label>
+    <label class="field" id="placefield">Place<input type="text" id="place" maxlength="40"></label>
+    <div class="row" style="margin-top:12px"><button id="think" hidden>Write hooks from my clips</button></div><p class="note" id="ainote" hidden>The Claude buttons send small stills from your clips to Claude. Everything else stays on this device.</p><div id="ideas"></div></section>
+  <section><h2>Sound</h2><div class="seg" id="sound"><button data-s="beat">Built-in beat</button><button data-s="ref" hidden>Its original sound</button><label class="btn" id="songbtn"><span id="songname">Use my song</span><input type="file" id="song" accept="audio/*,video/*"></label></div>
+    <label class="tick"><input type="checkbox" id="mute">Save without sound, so I can add it in TikTok</label><p class="note" id="soundnote"></p></section>
+  </div>
+</div>
+</main>
+<script src="lib/mediabunny.js"></script><script src="engine.js"></script><script src="scenes.js"></script><script src="app.js"></script>
+</body></html>
