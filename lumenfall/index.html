@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lumenfall</title>
+<meta name="claude:search" content="Lumenfall is a 3D block-building survival game for phones: a voxel sandbox with mining, crafting, smelting, farming, building, caves, night creatures and a final boss. The player gathers three embers from guarded shrines, relights the Great Lantern and faces the Moth Queen. Pixel-art blocks in teal, coral and violet, with touch controls, save slots and a free-building mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1838">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff3e6;--plum:#2a1838;--plum2:#43285a;--teal:#2fae9b;--coral:#ee6a6f;--gold:#ffc65c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{font-variant-ligatures:none;height:100%;margin:0;overflow:hidden;background:var(--plum);color:var(--ink);font:17px/1.4 "Pixelify Sans",ui-rounded,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:var(--ink);background:var(--plum2);border:0;border-radius:10px;min-height:44px;padding:8px 16px;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--coral);color:#2a1020}button.on{background:var(--teal);color:#06231f}button:disabled{opacity:.42}
+[hidden]{display:none!important}
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud>*{position:absolute}
+#hud button{pointer-events:auto}
+#cross{left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;opacity:.75}
+#cross::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#fff}
+#bars{left:calc(var(--sl) + 14px);top:calc(var(--st) + 12px);width:min(38vw,190px);display:grid;gap:5px}
+.bar{height:14px;background:#1c1026b0;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--coral);transition:width .15s}
+#bfood i{background:var(--gold)}#bair i{background:#7fe0ff}#barm i{background:#c6b8ff}
+#goal{top:calc(var(--st) + 10px);left:50%;transform:translateX(-50%);width:min(42vw,360px);text-align:center;font-size:15px;line-height:1.2;text-shadow:0 2px 0 #1c1026}
+#goal b{display:block;color:var(--gold);font-weight:500}
+#tr{right:calc(var(--sr) + 12px);top:calc(var(--st) + 8px);display:flex;gap:8px}
+#tr button{background:#2a1838c0}
+#hot{left:50%;bottom:calc(var(--sb) + 8px);transform:translateX(-50%);display:flex;gap:3px;padding:4px;background:#1c1026b8;border-radius:12px}
+.slot{position:relative;width:46px;height:46px;min-height:0;padding:0;border-radius:9px;background:#43285ad0;flex:none}
+#hud .slot{width:min(46px,calc((100vw - 48px)/9));height:min(46px,calc((100vw - 48px)/9))}
+.slot img{position:absolute;inset:10%;width:80%;height:80%;image-rendering:pixelated;pointer-events:none}
+.slot span{position:absolute;right:3px;bottom:0;font-size:14px;line-height:1.1;text-shadow:1px 1px 0 #1c1026,-1px 0 0 #1c1026;pointer-events:none}
+.slot u{position:absolute;left:12%;right:12%;bottom:3px;height:3px;background:#1c1026}.slot u i{display:block;height:100%;background:var(--teal)}
+.slot.sel{background:var(--gold)}
+#stick{width:124px;height:124px;border-radius:50%;background:#fff2;border:3px solid #ffffff50;left:calc(var(--sl) + 30px);bottom:calc(var(--sb) + 82px)}
+#nub{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:#fff9}
+.act{width:62px;height:62px;border-radius:50%!important;padding:0!important;background:#2a1838a8!important;border:3px solid #ffffff60!important;font-size:15px!important}
+.act.dn{background:var(--teal)!important}
+#bjump{right:calc(var(--sr) + 22px);bottom:calc(var(--sb) + 84px);width:72px;height:72px}
+#buse{right:calc(var(--sr) + 104px);bottom:calc(var(--sb) + 80px)}
+#bhit{right:calc(var(--sr) + 90px);bottom:calc(var(--sb) + 152px)}
+#bsneak{right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 168px)}
+#toast{left:50%;bottom:calc(var(--sb) + 74px);transform:translateX(-50%);text-align:center;width:min(80vw,460px);text-shadow:0 2px 0 #1c1026;transition:opacity .4s;opacity:0}
+#boss{left:50%;top:calc(var(--st) + 66px);transform:translateX(-50%);width:min(62vw,420px);text-align:center;text-shadow:0 2px 0 #1c1026}
+#boss i{background:linear-gradient(#ff9b4d,#ff4d7a)}
+#hurt{inset:0;background:radial-gradient(transparent 45%,#e0264f);opacity:0;transition:opacity .35s}
+#wet{inset:0;background:#0f7f8066}
+.sheet{position:absolute;inset:0;background:#1c1026c8;display:flex;align-items:center;justify-content:center;padding:calc(var(--st) + 8px) calc(var(--sr) + 12px) calc(var(--sb) + 8px) calc(var(--sl) + 12px)}
+.card{background:var(--plum);border-radius:18px;width:min(100%,720px);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:6px;padding:10px;background:#1c1026}.tabs button{flex:1 1 auto;padding:6px 4px}.tabs #x{flex:0 0 52px;background:var(--coral);color:#2a1020}
+.body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 16px;touch-action:pan-y;overscroll-behavior:contain}
+.body *{touch-action:pan-y}
+.grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.grid .slot{width:100%;height:auto;aspect-ratio:1}
+.body h2{font-size:19px;font-weight:500;margin:14px 0 6px;color:var(--gold)}.body h2:first-child{margin-top:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.rec{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:2px solid #43285a}
+.rec small{display:block;color:#d8c4dc;font-size:14px}.rec small.no{color:#ff9c96}
+.step{padding:6px 0 6px 30px;position:relative;color:#d8c4dc}.step::before{content:"";position:absolute;left:4px;top:11px;width:13px;height:13px;border:2px solid #8a6a98;border-radius:4px}
+.step.ok::before{background:var(--teal);border-color:var(--teal)}.step.now{color:var(--gold)}
+p{margin:6px 0;max-width:62ch}
+textarea{width:100%;height:80px;font-size:16px;background:#1c1026;color:var(--ink);border:2px solid #6b4a80;border-radius:8px;-webkit-user-select:text;user-select:text}
+#title{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#4b2f78,#c75f86 48%,#ffb37a 74%)}
+#title canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;object-fit:cover;object-position:12% 50%}
+#menu{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;padding:calc(var(--st) + 5vh) 18px calc(var(--sb) + 18px);gap:10px}
+#menu h1{font-size:clamp(46px,11vw,84px);line-height:1;margin:0;font-weight:700;text-shadow:0 5px 0 #5b2c5c}
+#menu>p{margin:0 0 4px;text-align:center;font-size:18px;text-shadow:0 2px 0 #5b2c5c}
+.world{width:min(100%,430px);display:flex;gap:8px;background:#2a1838e0;border-radius:14px;padding:9px;align-items:center}
+.world div{flex:1;padding-left:6px;line-height:1.2}.world small{color:#d8c4dc;font-size:14px}
+#load{position:absolute;inset:0;background:var(--plum);display:grid;place-content:center;text-align:center;gap:14px}
+#load .bar{width:240px}
+#end{position:absolute;inset:0;overflow:auto;touch-action:pan-y;background:linear-gradient(#2a1838,#c75f86 55%,#ffd27a);text-align:center;padding:calc(var(--st) + 24px) 22px calc(var(--sb) + 24px);display:flex;flex-direction:column;align-items:center;justify-content:safe center;animation:dawn 5s}
+#end h1{font-size:44px;line-height:1.05;margin:0 0 8px}#end p{font-size:18px}
+@keyframes dawn{from{background-color:#fff;opacity:0}}
+@media(orientation:portrait){#goal{top:calc(var(--st) + 66px);width:78vw}#boss{top:calc(var(--st) + 124px)}#stick{left:calc(var(--sl) + 18px);bottom:calc(var(--sb) + 92px)}#toast{bottom:calc(var(--sb) + 270px)}#bjump{bottom:calc(var(--sb) + 96px)}#buse{bottom:calc(var(--sb) + 92px)}#bhit{bottom:calc(var(--sb) + 164px)}#bsneak{bottom:calc(var(--sb) + 180px)}}
+@media(orientation:landscape) and (max-height:500px){#menu{padding-top:calc(var(--st) + 5vh);justify-content:space-between}#worlds{display:flex!important;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}.world{width:min(31%,250px);flex-wrap:wrap}.world>div{flex:1 1 100%}.world>button{flex:1;padding:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div id="wet" hidden></div><div id="hurt"></div><div id="cross"></div>
+  <div id="bars"><div class="bar" id="bhp" role="img" aria-label="Health"><i></i></div><div class="bar" id="bfood" role="img" aria-label="Food"><i></i></div><div class="bar" id="bair" role="img" aria-label="Air"><i></i></div></div>
+  <div id="goal"><b></b><span></span></div>
+  <div id="tr"><button id="bbag">Bag</button><button id="bpause" aria-label="Pause">II</button></div>
+  <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
+  <div id="toast" role="status"></div>
+  <div id="stick"><div id="nub"></div></div>
+  <button class="act" id="bhit">Dig</button><button class="act" id="buse">Use</button><button class="act" id="bjump">Jump</button><button class="act" id="bsneak">Sneak</button>
+  <div id="hot"></div>
+</div>
+<div id="panel" class="sheet" hidden><div class="card"><div class="tabs" id="tabs"></div><div class="body" id="body"></div></div></div>
+<div id="load" hidden><div>Raising the world</div><div class="bar"><i></i></div></div>
+<div id="title"><canvas id="poster" width="320" height="180"></canvas><div id="menu"><h1>Lumenfall</h1><p>Dig, build, and bring back the sun.</p><div id="worlds" style="display:contents"></div></div></div>
+<div id="end" hidden></div>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
