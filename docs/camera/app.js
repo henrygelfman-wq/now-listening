@@ -1,4 +1,5 @@
 import { saliency, suggest, Tracker, kind } from './finder.js';
+import { openFramer } from './frame.js';
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const v = $('v'), box = $('box');
 const SHAPES = { '3:4': 3 / 4, '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '4:3': 4 / 3, '16:9': 16 / 9 };
@@ -156,17 +157,28 @@ $('grid').onclick = () => { const on = $('lines').hidden; $('lines').hidden = !o
 const db = new Promise(r => { try { const q = indexedDB.open('sightline', 1); q.onupgradeneeded = () => q.result.createObjectStore('shots'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
 const store = async (mode, fn) => { const d = await db; if (d) return new Promise(r => { try { const x = d.transaction('shots', mode), q = fn(x.objectStore('shots')); x.oncomplete = () => r(q.result); x.onerror = x.onabort = () => r(undefined); } catch { r(undefined); } }); };
 let shots = []; // {id, file, url}
-const wrap = (id, blob) => { const file = new File([blob], `sightline-${id}.jpg`, { type: 'image/jpeg' }); return { id, file, url: URL.createObjectURL(file) }; };
+const wrap = (id, kept) => { const blob = kept.blob || kept, z = kept.z; // early shots were kept without their zoom
+  const file = new File([blob], `sightline-${id}.jpg`, { type: 'image/jpeg' }); return { id, z, file, url: URL.createObjectURL(file) }; };
 function badge() { const s = shots.at(-1); $('roll').style.backgroundImage = s ? `url(${s.url})` : ''; $('count').hidden = !s; $('count').textContent = shots.length; }
 $('snap').onclick = async () => {
   if (!bw || v.readyState < 2) return;
   const w = bw / view.z, h = w / SHAPES[shape], c = mk(w, h); c.getContext('2d').drawImage(v, view.x - w / 2, view.y - h / 2, w, h, 0, 0, c.width, c.height);
   $('flash').className = 'on'; setTimeout(() => $('flash').className = '', 60);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95)); if (!blob) return hint("That shot didn't save. Try again.");
-  const s = wrap(Date.now(), blob); shots.push(s); badge();
-  const ok = await store('readwrite', t => t.put(blob, s.id)); hint(ok ? 'Got it. Tap the thumbnail to save to Photos.' : 'Storage is full. Save this one to Photos before you close.');
+  const kept = { blob, z: bw / w }, s = wrap(Date.now(), kept); shots.push(s); badge();
+  const ok = await store('readwrite', t => t.put(kept, s.id)); offer(s); hint(ok ? 'Got it. Tap the thumbnail to save to Photos.' : 'Storage is full. Save this one to Photos before you close.');
   navigator.storage?.persist?.().catch(() => { });
 };
+// A shortcut to framing, shown for a few seconds after each shot
+const quick = Object.assign(document.createElement('button'), { id: 'quick', textContent: 'Frame this shot', hidden: true }); box.append(quick); let quickT;
+const framing = s => openFramer(s, share).catch(() => hint("Couldn't open that shot for framing."));
+function offer(s) { quick.hidden = false; quick.onclick = () => { quick.hidden = true; framing(s); }; clearTimeout(quickT); quickT = setTimeout(() => quick.hidden = true, 7000); }
+const frameBtn = Object.assign(document.createElement('button'), { id: 'frame', textContent: 'Frame it', className: 'go', onclick: () => framing(shots[cur()]) }); $('save1').after(frameBtn);
+$('save1').textContent = 'Save'; $('saveall').style.cssText = 'background:var(--key);color:inherit';
+async function share(file) {
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return 'Your original shot is still here too.'; } catch (e) { return e.name === 'AbortError' ? '' : "Sharing didn't open. Tap Save framed again."; } }
+  const url = URL.createObjectURL(file); Object.assign(document.createElement('a'), { href: url, download: file.name }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000); return 'Downloaded.';
+}
 const cur = () => clamp(Math.round($('reel').scrollLeft / ($('reel').clientWidth || 1)), 0, shots.length - 1);
 const where = () => $('pos').textContent = shots.length ? `${cur() + 1} of ${shots.length}` : '';
 function reel(i) { $('reel').replaceChildren(...shots.map((s, n) => Object.assign(new Image(), { src: s.url, alt: `Shot ${n + 1}` }))); $('reel').scrollLeft = i * $('reel').clientWidth; $('saveall').hidden = shots.length < 2; $('saveall').textContent = `Save all ${shots.length}`; where(); }
