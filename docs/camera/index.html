@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sightline camera</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A camera that finds the best shot in front of you and zooms to it.">
+<meta name="theme-color" content="#0c0d0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sightline">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+</head><body>
+<div id="top">
+  <button id="shape" aria-label="Photo shape">3:4</button>
+  <p id="hint" role="status"></p>
+  <button id="grid" aria-pressed="false">Grid</button>
+</div>
+<main id="stage"><div id="box">
+  <div id="flipper"><video id="v" playsinline muted autoplay></video></div>
+  <div id="lines" hidden></div><div id="scan" hidden></div><div id="flash"></div>
+  <button id="wide" hidden>1.0×</button>
+</div></main>
+<div id="picks" aria-label="Suggested shots"></div>
+<div id="bar">
+  <button id="find" disabled>Loading shot finder…</button>
+  <div id="keys">
+    <button id="roll" aria-label="Your shots"><span id="count" hidden></span></button>
+    <button id="snap" aria-label="Take photo" disabled></button>
+    <button id="turn" aria-label="Switch camera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/></svg></button>
+  </div>
+</div>
+<section id="start"><div>
+  <img src="icon-180.png" alt="" width="84" height="84">
+  <h1>Sightline</h1>
+  <p id="msg">Point your phone at something and tap Find best shot. Sightline picks the framing and zooms in. You take the photo.</p>
+  <button id="go">Open camera</button>
+  <p class="small">Everything runs on your phone. Nothing you point at is uploaded.</p>
+</div></section>
+<dialog id="album" aria-label="Your shots">
+  <header><button id="close">Done</button><span id="pos"></span><button id="del">Delete</button></header>
+  <div id="reel"></div>
+  <p id="amsg">To put shots in Photos, tap Save, then Save Image.</p>
+  <footer><button id="save1">Save this one</button><button id="saveall">Save all</button></footer>
+</dialog>
+<script type="module" src="app.js"></script>
+</body></html>
