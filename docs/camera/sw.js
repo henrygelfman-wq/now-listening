@@ -1,5 +1,5 @@
 // App files: newest from the network, or the saved copy when offline or slow. Detection files never change, so the saved copy wins.
-const NAME = 'sightline-1', FILES = ['./', 'style.css', 'app.js', 'finder.js', 'frame.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const NAME = 'sightline-1', FILES = ['./', 'style.css', 'app.js', 'finder.js', 'frame.js', 'develop.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const BIG = ['vision_bundle.mjs', 'vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'det.tflite', 'face.tflite'].map(f => 'vendor/' + f);
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => Promise.all([c.addAll(FILES), ...BIG.map(async f => await c.match(f) || c.add(f))])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sightline-') && k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));

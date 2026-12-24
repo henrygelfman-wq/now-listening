@@ -5,6 +5,7 @@ const ANIMALS = 'bird cat dog horse sheep cow elephant bear zebra giraffe'.split
 const FOOD = ['banana', 'apple', 'sandwich', 'orange', 'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake', 'cup', 'wine glass', 'bowl'];
 const DULL = ['chair', 'couch', 'bed', 'dining table', 'tv', 'refrigerator', 'sink', 'toilet', 'oven', 'microwave', 'traffic light', 'parking meter', 'tie', 'keyboard', 'mouse', 'remote'];
 export const kind = n => n === 'person' ? n : ANIMALS.includes(n) ? 'animal' : 'subject'; // species guesses are often wrong
+export const sort = n => FOOD.includes(n) ? 'food' : kind(n);
 export const interest = n => n === 'person' ? 1 : ANIMALS.includes(n) ? .95 : FOOD.includes(n) ? .7 : DULL.includes(n) ? .22 : .5;
 
 // Where detail and unusual colour sit, as running totals so any box can be summed at once.
@@ -126,7 +127,7 @@ export class Tracker {
     const a0 = Math.round(this.dx - this.ox), b0 = Math.round(this.dy - this.oy); let best = 1e9, A = a0, B = b0;
     const look = (r, d, ca, cb) => { for (let b = -r; b <= r; b += d) for (let a = -r; a <= r; a += d) { const c = this.cost(f, ca + a, cb + b) * (1 + .002 * (Math.abs(ca + a - a0) + Math.abs(cb + b - b0))); if (c < best) { best = c; A = ca + a; B = cb + b; } } };
     look(this.reach, 3, a0, b0); look(2, 1, A, B);
-    const q = best / this.dev; if (q > .75) { this.bad++; return this.bad < 25; }
+    const q = this.q = best / this.dev; if (q > .75) { this.bad++; return this.bad < 25; }
     this.bad = 0;
     const sub = (l, r) => { const d = l + r - 2 * best; return l < 1e8 && r < 1e8 && d > 0 ? clamp((l - r) / (2 * d), -.5, .5) : 0; };
     this.dx = this.ox + A + sub(this.cost(f, A - 1, B), this.cost(f, A + 1, B)); this.dy = this.oy + B + sub(this.cost(f, A, B - 1), this.cost(f, A, B + 1));

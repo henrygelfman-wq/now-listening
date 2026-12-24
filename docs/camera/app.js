@@ -1,13 +1,16 @@
-import { saliency, suggest, Tracker, Motion } from './finder.js';
+import { saliency, suggest, Tracker, Motion, sort } from './finder.js';
+import { LOOKS, measure, pickLook, crispness, develop } from './develop.js';
 import { openFramer } from './frame.js';
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const v = $('v'), box = $('box');
+const mk = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 const SHAPES = { '3:4': 3 / 4, '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16, '4:3': 4 / 3, '16:9': 16 / 9 };
 const mem = (k, x) => { try { if (x === undefined) return localStorage['sight-' + k]; localStorage['sight-' + k] = x; } catch { } };
 const ring = Object.assign(document.createElement('div'), { id: 'ring', hidden: true, innerHTML: '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' }); $('flipper').append(ring);
+let track = null, caps = {}, hw = 1, base = 1, settled = Promise.resolve(); // hw: how far the camera's own zoom is in
+const lookTag = Object.assign(document.createElement('div'), { id: 'look', hidden: true }), still = Object.assign(mk(1, 1), { id: 'still', hidden: true }); box.append(lookTag); $('flipper').append(still);
 let shape = SHAPES[mem('shape')] ? mem('shape') : '3:4', back = true, stream = null, W = 0, H = 0, bw = 0, boxW = 0;
 let view = { x: 0, y: 0, z: 1 }, aim = { ...view }, motion = null, guide = null, lock = null, busy = false, eyes = null;
-const mk = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 
 // ---------- hints ----------
 let hintT; function hint(m, ms = 3500) { clearTimeout(hintT); if ($('hint').textContent !== m) $('hint').textContent = m; if (m && ms) hintT = setTimeout(() => $('hint').textContent = '', ms); }
@@ -17,11 +20,14 @@ async function open() {
   stream?.getTracks().forEach(t => t.stop()); release();
   if (!navigator.mediaDevices?.getUserMedia) return fail('This browser has no camera access. Open this page in Safari.');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: back ? 'environment' : 'user' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: back ? 'environment' : 'user' }, width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 } } });
   } catch (e) {
     return fail(e.name === 'NotAllowedError' ? 'Camera access is off. In iPhone Settings, open Apps, Safari, Camera and choose Ask or Allow. Then come back and try again.'
       : e.name === 'NotFoundError' ? "Couldn't find a camera on this device." : "The camera didn't start. Close other apps that use it and try again.");
   }
+  track = stream.getVideoTracks()[0]; caps = track.getCapabilities?.() || {}; hw = 1; base = track.getSettings?.().zoom || 1; settled = Promise.resolve();
+  const auto = {}; for (const k of ['focusMode', 'exposureMode', 'whiteBalanceMode']) if (caps[k]?.includes?.('continuous')) auto[k] = 'continuous';
+  if (Object.keys(auto).length) track.applyConstraints({ advanced: [auto] }).catch(() => { });
   $('flipper').className = back ? '' : 'm';
   v.srcObject = stream; await v.play().catch(() => { });
   $('start').hidden = true; $('snap').disabled = false; mem('ok', 1); size();
@@ -41,10 +47,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 const fit = c => { const w = bw / c.z, h = w / SHAPES[shape]; return { z: c.z, x: clamp(c.x, w / 2, W - w / 2), y: clamp(c.y, h / 2, H - h / 2) }; };
 function show() {
   const k = boxW / bw; v.style.transform = `translate(${boxW / 2 - view.x * k * view.z}px,${boxW / SHAPES[shape] / 2 - view.y * k * view.z}px) scale(${view.z})`;
-  $('wide').textContent = view.z.toFixed(1) + '× · Reset'; $('wide').hidden = !lock && !guide && view.z < 1.03;
+  $('wide').textContent = (view.z * hw).toFixed(1) + '× · Reset'; $('wide').hidden = !lock && !guide && view.z * hw < 1.03;
 }
 function release() {
-  motion = guide = lock = null; ring.hidden = true; aim = { x: W / 2, y: H / 2, z: 1 }; box.classList.remove('lock');
+  motion = guide = lock = null; ring.hidden = still.hidden = lookTag.hidden = true; v.style.filter = ''; if (hw !== 1) { hw = 1; settled = lens(1); } aim = { x: W / 2, y: H / 2, z: 1 }; box.classList.remove('lock');
 }
 $('wide').onclick = () => { release(); hint(''); };
 
@@ -64,7 +70,7 @@ function loop() {
     if (motion && !motion.follow(f.g)) { // moved too fast: anything seen before can't be found again
       if (guide) { release(); here(); } else { motion = new Motion(f.g, f.w, f.h); seenShots = []; hint('A little slower', 0); }
     } else if (guide) steer(f);
-    else if (lock) keep(f);
+    else if (lock && !lock.busy) keep(f);
   }
   const e = lock && Math.abs(view.z / aim.z - 1) < .02 ? .45 : .16;
   view.x += (aim.x - view.x) * e; view.y += (aim.y - view.y) * e; view.z += (aim.z - view.z) * e; view = fit(view); show();
@@ -73,14 +79,39 @@ function loop() {
 // Words for where to point the phone, given how far off the framing is
 const way = (x, y) => { const l = back ? x < 0 : x > 0; return Math.abs(x) > Math.abs(y) ? (l ? '← Turn left' : 'Turn right →') : y < 0 ? '↑ Tilt up' : '↓ Tilt down'; };
 function off(c, dx, dy) { const want = { x: c.x + c.w / 2 + dx, y: c.y + c.h / 2 + dy, z: c.z }, near = fit(want); return { want, near, x: (want.x - near.x) / c.w, y: (want.y - near.y) / c.h }; }
+// The camera's own zoom keeps real detail, where enlarging the picture can't. It only zooms on the middle, so go as far as the shot allows.
+async function lens(m) { try { await track.applyConstraints({ advanced: [{ zoom: base * m }] }); } catch { } await pause(350); }
+async function tighten(f, dx, dy) {
+  const me = lock, c = me.crop; me.tight = me.busy = true; const x = c.x + dx, y = c.y + dy, pad = .1;
+  const reach = Math.min(W / 2 / Math.max(W / 2 - x + c.w * pad, x + c.w * (1 + pad) - W / 2), H / 2 / Math.max(H / 2 - y + c.h * pad, y + c.h * (1 + pad) - H / 2));
+  const m = Math.min(reach, caps.zoom.max / base, c.z * 1.05); if (m < 1.15) { me.busy = false; return; }
+  const was = mk(f.w, f.h); was.getContext('2d').drawImage(small, 0, 0);
+  still.width = boxW * 2; still.height = boxW * 2 / SHAPES[shape]; const w = bw / view.z, h = w / SHAPES[shape]; still.getContext('2d').drawImage(v, view.x - w / 2, view.y - h / 2, w, h, 0, 0, still.width, still.height); still.hidden = false; // hides the jump
+  await (settled = lens(m)); if (lock !== me) return;
+  // check that the view really is m times closer before relying on it
+  const big = mk(f.w, f.h), g = big.getContext('2d'); g.drawImage(was, f.w / 2 * (1 - m), f.h / 2 * (1 - m), f.w * m, f.h * m); const d = g.getImageData(0, 0, f.w, f.h).data, ref = new Uint8Array(f.w * f.h);
+  for (let i = 0; i < ref.length; i++) ref[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  const nc = { ...c, x: W / 2 + (x - W / 2) * m, y: H / 2 + (y - H / 2) * m, w: c.w * m, h: c.h * m, z: c.z / m }, now = grey(), sm = { x: nc.x * f.k, y: nc.y * f.k, w: nc.w * f.k, h: nc.h * f.k };
+  const t = new Tracker(ref, f.w, f.h, sm); t.reach = 24; t.step(now.g, sm);
+  if (!t.bad && t.dev >= 4 && t.q < .6) { hw = m; me.crop = nc; me.t = t; t.take(now.g, { ...sm, x: sm.x + t.dx, y: sm.y + t.dy }); aim = off(nc, t.dx / f.k, t.dy / f.k).near; view = { ...aim }; }
+  else await (settled = lens(1));
+  me.busy = false; if (lock === me) { show(); still.hidden = true; }
+}
 function keep(f) {
   const c = lock.crop;
   if (!lock.t.step(f.g, { x: c.x * f.k, y: c.y * f.k, w: c.w * f.k, h: c.h * f.k })) { const early = performance.now() - lock.at < 2000; release(); if (early) here(); else hint('The view changed. Tap Find best shot again.'); return; }
   const o = off(c, lock.t.dx / f.k, lock.t.dy / f.k); aim = o.near;
+  const moved = Math.hypot(lock.t.dx - (lock.px ?? 1e9), lock.t.dy - lock.py); lock.px = lock.t.dx; lock.py = lock.t.dy;
+  if (!lock.tight && caps.zoom?.max > base * 1.15 && performance.now() - lock.at > 600 && moved < 1.5) return tighten(f, lock.t.dx / f.k, lock.t.dy / f.k);
   if (Math.max(Math.abs(o.x), Math.abs(o.y)) > .06) { away = 1; hint(way(o.x, o.y) + ' a little', 0); } else if (away) { away = 0; hint(DONE, 0); }
 }
 function steer(f) { // bring the phone back to the best spot, then zoom in
-  const o = off(guide.crop, (motion.dx - guide.dx) / f.k, (motion.dy - guide.dy) / f.k), far = Math.max(Math.abs(o.x), Math.abs(o.y));
+  const o = off(guide.crop, (motion.dx - guide.dx) / f.k, (motion.dy - guide.dy) / f.k), c = guide.crop;
+  if (c.z > 1.3 && caps.zoom?.max > base * 1.15 && performance.now() - guide.at < 8000) { // bring it near the middle, where the camera can truly zoom
+    const m = Math.min(c.z * .85, caps.zoom.max / base), over = (d, room) => Math.sign(d) * Math.max(0, Math.abs(d) - Math.max(0, room));
+    o.x = over(o.want.x - W / 2, W / 2 / m - c.w * .6) / c.w; o.y = over(o.want.y - H / 2, H / 2 / m - c.h * .6) / c.h;
+  }
+  const far = Math.max(Math.abs(o.x), Math.abs(o.y));
   if (far < .04) return lockOn(guide, motion.dx - guide.dx, motion.dy - guide.dy);
   if (performance.now() - guide.at > 15000) { release(); return here(); }
   const k = boxW / bw * view.z, h = boxW / SHAPES[shape], m = 44, x = (o.want.x - view.x) * k + boxW / 2, y = (o.want.y - view.y) * k + h / 2;
@@ -123,19 +154,21 @@ function look(f) { // judge the current view
   const at = { dx: motion?.dx || 0, dy: motion?.dy || 0 };
   const sub = subjects(c).map(s => ({ ...s, x: s.x / k, y: s.y / k, w: s.w / k, h: s.h / k, face: s.face && { x: s.face.x / k, y: s.face.y / k } }));
   const kk = 120 / Math.max(W, H), t = mk(W * kk, H * kk), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height);
-  const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, rate } = suggest(sal, sub, W, H, SHAPES[shape], 1);
+  const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, rate, main } = suggest(sal, sub, W, H, SHAPES[shape], 1);
+  const p = picks[0], q = mk(96, 96 / SHAPES[shape]), qg = q.getContext('2d'); qg.drawImage(c, p.x * k, p.y * k, p.w * k, p.h * k, 0, 0, q.width, q.height); const about = main[0] && sort(main[0].name), style = pickLook(measure(qg.getImageData(0, 0, q.width, q.height)), about);
   let sharp = 0; for (let i = 1; i < f.g.length; i++) sharp += Math.abs(f.g[i] - f.g[i - 1]); c.width = 0;
-  return { ...at, f, crop: picks[0], rate, light: sal.light, sharp };
+  return { ...at, f, crop: picks[0], rate, light: sal.light, sharp, about, style };
 }
 function lockOn(b, dx = 0, dy = 0) {
   const { f, crop: p } = b; motion = guide = null; ring.hidden = true;
   const t = new Tracker(f.g, f.w, f.h, { x: p.x * f.k, y: p.y * f.k, w: p.w * f.k, h: p.h * f.k }); t.dx = dx; t.dy = dy; t.reach = 18;
-  lock = { crop: p, t, at: performance.now() }; aim = off(p, dx / f.k, dy / f.k).near; box.classList.add('lock'); away = 0; hint(b.light < 38 ? "This is the shot, but it's dark. Hold very still." : DONE, 0);
+  lock = { crop: p, t, at: performance.now(), about: b.about, style: b.style }; v.style.filter = LOOKS[b.style].css; lookTag.textContent = b.style + ' look'; lookTag.hidden = false; aim = off(p, dx / f.k, dy / f.k).near; box.classList.add('lock'); away = 0; hint(b.light < 38 ? "This is the shot, but it's dark. Hold very still." : DONE, 0);
 }
 function here() { try { lockOn(look(grey())); } catch (e) { console.error(e); hint("Couldn't read that view. Try again."); } } // best shot in the current view only
 $('find').onclick = async () => {
   if (busy || !bw) return; busy = true; release(); $('find').disabled = true; $('find').textContent = 'Looking…'; $('scan').hidden = false; hint('Slowly move your phone around the scene', 0);
   try {
+    await settled;
     const f0 = grey(), start = performance.now(), track = []; const me = motion = new Motion(f0.g, f0.w, f0.h); seenShots = [];
     for (; ;) {
       await pause(180); if (!motion) break; // cancelled
@@ -161,7 +194,7 @@ addEventListener('pointermove', e => {
   const q = pts.get(e.pointerId); if (!q || !bw || busy || guide) return; const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
   const n = pts.size, g0 = n > 1 ? gap() : 1, dx = e.clientX - q[0], dy = e.clientY - q[1]; if (n < 2 && view.z < 1.03 && !lock) return;
   if (n < 2 && !q[2] && Math.hypot(dx, dy) < 8) return; q[2] = 1;
-  q[0] = e.clientX; q[1] = e.clientY; if (lock) { const now = { ...view }; release(); aim = now; }
+  q[0] = e.clientX; q[1] = e.clientY; if (lock) { const now = { z: view.z * hw, x: W / 2 + (view.x - W / 2) / hw, y: H / 2 + (view.y - H / 2) / hw }; release(); aim = now; }
   const k = boxW / bw * view.z; aim = fit({ z: n > 1 ? clamp(aim.z * gap() / g0, 1, 5) : aim.z, x: aim.x - (back ? 1 : -1) * dx / k / n, y: aim.y - dy / k / n }); view = { ...aim }; show();
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => pts.delete(e.pointerId));
@@ -178,17 +211,64 @@ $('grid').onclick = () => { const on = $('lines').hidden; $('lines').hidden = !o
 const db = new Promise(r => { try { const q = indexedDB.open('sightline', 1); q.onupgradeneeded = () => q.result.createObjectStore('shots'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
 const store = async (mode, fn) => { const d = await db; if (d) return new Promise(r => { try { const x = d.transaction('shots', mode), q = fn(x.objectStore('shots')); x.oncomplete = () => r(q.result); x.onerror = x.onabort = () => r(undefined); } catch { r(undefined); } }); };
 let shots = []; // {id, file, url}
-const wrap = (id, kept) => { const blob = kept.blob || kept, z = kept.z; // early shots were kept without their zoom
-  const file = new File([blob], `sightline-${id}.jpg`, { type: 'image/jpeg' }); return { id, z, file, url: URL.createObjectURL(file) }; };
+const wrap = (id, kept) => { // kept: { blob, raw, look, z }, or just a picture for the earliest shots
+  const one = (b, tag) => { const file = new File([b], `sightline-${id}${tag}.jpg`, { type: 'image/jpeg' }); return { file, url: URL.createObjectURL(file) }; };
+  const fine = one(kept.blob || kept, ''), raw = kept.raw && one(kept.raw, '-original');
+  return { id, z: kept.z, look: kept.look, raw, plain: false, get file() { return (this.plain ? raw : fine).file; }, get url() { return (this.plain ? raw : fine).url; }, drop() { URL.revokeObjectURL(fine.url); if (raw) URL.revokeObjectURL(raw.url); } };
+};
 function badge() { const s = shots.at(-1); $('roll').style.backgroundImage = s ? `url(${s.url})` : ''; $('count').hidden = !s; $('count').textContent = shots.length; }
+const rect = () => { const w = bw / view.z, h = w / SHAPES[shape]; return { x: view.x - w / 2, y: view.y - h / 2, w, h }; };
+const cut = (src, r) => { const c = mk(r.w, r.h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height); return c; };
+function detail(c, W0 = 0) { // fine detail in the middle, at full size or at a shared width
+  const k = W0 ? W0 / c.width : 1, n = Math.min(480, c.width * k | 0, c.height * k | 0), t = mk(n, n), g = t.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - n / k) / 2, (c.height - n / k) / 2, n / k, n / k, 0, 0, n, n); return crispness(g.getImageData(0, 0, n, n));
+}
+async function burst() { // the sharpest of several video frames
+  let best = null, top = -1, last = -1; const t0 = performance.now();
+  for (let n = 0; n < 6 && performance.now() - t0 < 420;) {
+    if (v.currentTime !== last) { last = v.currentTime; n++; const c = cut(v, rect()), d = detail(c).detail; if (d > top) { if (best) best.width = 0; best = c; top = d; } else c.width = 0; }
+    await pause(16);
+  }
+  return best;
+}
+async function photo() { // a real still, which has more detail than video. Its field of view differs, so match it to the video first.
+  if (!('ImageCapture' in window) || !ImageCapture.prototype.takePhoto) return null;
+  const f = grey(), r = rect(), blob = await Promise.race([new ImageCapture(track).takePhoto(), pause(3000)]); if (!blob) return null;
+  const url = URL.createObjectURL(blob), im = new Image(); im.src = url;
+  try {
+    await im.decode(); const pw = im.naturalWidth, ph = im.naturalHeight; if ((pw > ph) !== (W > H) && W !== H) return null;
+    const box0 = { x: f.w * .15, y: f.h * .15, w: f.w * .7, h: f.h * .7 }, t = mk(f.w, f.h), g = t.getContext('2d', { willReadFrequently: true }); let fitBest = null;
+    for (const s of [1, 1.03, 1.06, 1.1, 1.14, 1.19, 1.25, 1.33]) {
+      const k = Math.max(f.w, f.h) / Math.max(pw, ph) * s, ox = (f.w - pw * k) / 2, oy = (f.h - ph * k) / 2; g.fillRect(0, 0, f.w, f.h); g.drawImage(im, ox, oy, pw * k, ph * k);
+      const d = g.getImageData(0, 0, f.w, f.h).data, a = new Uint8Array(f.w * f.h); for (let i = 0; i < a.length; i++) a[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+      const m = new Tracker(f.g, f.w, f.h, box0); if (m.dev < 4) return null; m.step(a, box0); if (!m.bad && (!fitBest || m.q < fitBest.q)) fitBest = { q: m.q, k, ox, oy, dx: m.dx, dy: m.dy };
+    }
+    if (!fitBest || fitBest.q > .4) return null; const b = fitBest, to = (p, d, o) => (p * f.k + d - o) / b.k, sz = f.k / b.k;
+    const c = { x: to(r.x, b.dx, b.ox), y: to(r.y, b.dy, b.oy), w: r.w * sz, h: r.h * sz };
+    if (c.x < -c.w * .03 || c.y < -c.h * .03 || c.x + c.w > pw + c.w * .03 || c.y + c.h > ph + c.h * .03) return null;
+    c.x = clamp(c.x, 0, Math.max(0, pw - c.w)); c.y = clamp(c.y, 0, Math.max(0, ph - c.h)); return cut(im, c);
+  } finally { URL.revokeObjectURL(url); }
+}
+const jpeg = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 $('snap').onclick = async () => {
-  if (!bw || v.readyState < 2) return;
-  const w = bw / view.z, h = w / SHAPES[shape], c = mk(w, h); c.getContext('2d').drawImage(v, view.x - w / 2, view.y - h / 2, w, h, 0, 0, c.width, c.height);
-  $('flash').className = 'on'; setTimeout(() => $('flash').className = '', 60);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95)); if (!blob) return hint("That shot didn't save. Try again.");
-  const kept = { blob, z: bw / w }, s = wrap(Date.now(), kept); shots.push(s); badge();
-  const ok = await store('readwrite', t => t.put(kept, s.id)); offer(s); hint(ok ? 'Got it. Tap the thumbnail to save to Photos.' : 'Storage is full. Save this one to Photos before you close.');
-  navigator.storage?.persist?.().catch(() => { });
+  if (!bw || v.readyState < 2 || $('snap').disabled) return; $('snap').disabled = true;
+  try {
+    if (lock?.busy) await settled;
+    const z = view.z * hw, about = lock?.about, set = lock?.style; $('flash').className = 'on'; setTimeout(() => $('flash').className = '', 60);
+    const [a, b] = await Promise.all([burst(), photo().catch(e => (console.warn(e), null))]); let c = a;
+    if (b && b.width > a.width * 1.05 && detail(b, a.width).detail > detail(a, a.width).detail * .85) c = b;
+    window.lastShot = { from: c === b ? 'photo' : 'video', width: c.width }; hint('Finishing your photo…', 0); await pause(30);
+    const soft = detail(c, Math.min(1200, c.width)), up = clamp(1600 / c.width, 1, 1.6), k = Math.min(up, Math.sqrt(12e6 / (c.width * c.height)));
+    if (Math.abs(k - 1) > .02) { const n = mk(c.width * k, c.height * k), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    const raw = await jpeg(c, .92), g = c.getContext('2d', { willReadFrequently: true }), s1 = mk(160, 160 * c.height / c.width), sg1 = s1.getContext('2d'); sg1.drawImage(c, 0, 0, s1.width, s1.height);
+    const m = measure(sg1.getImageData(0, 0, s1.width, s1.height)), look = set || pickLook(m, about);
+    g.putImageData(develop(g.getImageData(0, 0, c.width, c.height), look, m), 0, 0); const blob = await jpeg(c, .94); c.width = 0; if (!blob) throw new Error('no picture');
+    const kept = { blob, raw, look, z }, s = wrap(Date.now(), kept); shots.push(s); badge();
+    const ok = await store('readwrite', t => t.put(kept, s.id)); offer(s);
+    hint(!ok ? 'Storage is full. Save this one to Photos before you close.' : soft.sure && soft.ratio < .265 ? 'That one looks soft. Step back a little, hold still and try again.' : `Got it, with the ${look} look. Tap the thumbnail to see it.`, 5000);
+    navigator.storage?.persist?.().catch(() => { });
+  } catch (e) { console.error(e); hint("That shot didn't save. Try again."); }
+  $('snap').disabled = false;
 };
 // A shortcut to framing, shown for a few seconds after each shot
 const quick = Object.assign(document.createElement('button'), { id: 'quick', textContent: 'Frame this shot', hidden: true }); box.append(quick); let quickT;
@@ -201,7 +281,8 @@ async function share(file) {
   const url = URL.createObjectURL(file); Object.assign(document.createElement('a'), { href: url, download: file.name }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000); return 'Downloaded.';
 }
 const cur = () => clamp(Math.round($('reel').scrollLeft / ($('reel').clientWidth || 1)), 0, shots.length - 1);
-const where = () => $('pos').textContent = shots.length ? `${cur() + 1} of ${shots.length}` : '';
+const lookBtn = Object.assign(document.createElement('button'), { id: 'lookbtn', onclick: () => { const i = cur(), s = shots[i]; s.plain = !s.plain; $('reel').children[i].src = s.url; badge(); where(); } }); $('amsg').before(lookBtn);
+const where = () => { const s = shots[cur()]; $('pos').textContent = s ? `${cur() + 1} of ${shots.length}` : ''; lookBtn.hidden = !s?.raw; lookBtn.textContent = s?.plain ? `Original · tap for ${s.look} look` : `${s?.look} look · tap for original`; };
 function reel(i) { $('reel').replaceChildren(...shots.map((s, n) => Object.assign(new Image(), { src: s.url, alt: `Shot ${n + 1}` }))); $('reel').scrollLeft = i * $('reel').clientWidth; $('saveall').hidden = shots.length < 2; $('saveall').textContent = `Save all ${shots.length}`; where(); }
 $('reel').onscroll = where;
 $('roll').onclick = () => { if (!shots.length) return hint('Your shots will show up here.'); armed = false; $('del').textContent = 'Delete'; $('album').showModal(); reel(shots.length - 1); };
@@ -209,7 +290,7 @@ $('close').onclick = () => $('album').close();
 let armed = false;
 $('del').onclick = () => {
   if (!armed) { armed = true; $('del').textContent = 'Really delete?'; setTimeout(() => { armed = false; $('del').textContent = 'Delete'; }, 3000); return; }
-  armed = false; $('del').textContent = 'Delete'; const i = cur(), [s] = shots.splice(i, 1); store('readwrite', t => t.delete(s.id)); URL.revokeObjectURL(s.url); badge(); shots.length ? reel(Math.max(0, i - 1)) : $('album').close();
+  armed = false; $('del').textContent = 'Delete'; const i = cur(), [s] = shots.splice(i, 1); store('readwrite', t => t.delete(s.id)); s.drop(); badge(); shots.length ? reel(Math.max(0, i - 1)) : $('album').close();
 };
 async function save(list) {
   const files = list.map(s => s.file);
