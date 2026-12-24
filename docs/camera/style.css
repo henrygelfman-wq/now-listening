@@ -18,10 +18,6 @@ svg{width:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round
 #box.lock::after{content:"";position:absolute;inset:0;border:3px solid var(--hot);pointer-events:none}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#flash.on{opacity:.9;transition:none}
 #wide{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#000a;font-size:15px}
-#picks{display:flex;justify-content:center;gap:12px;height:92px;padding:8px 12px 0}
-#picks button{height:84px;min-height:0;padding:0;border-radius:8px;overflow:hidden;background:none;opacity:.65}
-#picks canvas{display:block;height:84px}
-#picks [aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--hot)}
 #bar{padding:10px 20px 12px}
 #find{display:block;width:100%;max-width:420px;margin:0 auto 12px;min-height:52px;border-radius:26px;background:var(--hot);color:#1b0502;font-size:18px}
 #keys{display:flex;align-items:center;justify-content:space-between;max-width:360px;margin:auto}
@@ -41,7 +37,7 @@ dialog footer button{flex:1;min-height:50px;border-radius:25px}#saveall{backgrou
 #reel img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;-webkit-touch-callout:default}
 #amsg{text-align:center;font-size:15px;color:var(--mute);margin:8px 16px}
 @media(prefers-reduced-motion:reduce){#scan{animation:none;height:100%}}
-@media(orientation:landscape) and (max-height:560px){body{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 260px}#top{grid-column:2}#stage{grid-column:1;grid-row:1/4}#picks,#bar{grid-column:2}#picks{align-self:end}}
+@media(orientation:landscape) and (max-height:560px){body{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 260px}#top{grid-column:2}#stage{grid-column:1;grid-row:1/4}#bar{grid-column:2;align-self:end}}
 #quick{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#fff;color:#0c0d0e;box-shadow:0 2px 12px #0006;white-space:nowrap}
 dialog footer button{padding:0 8px;white-space:nowrap}
 .go{background:var(--hot);color:#1b0502}

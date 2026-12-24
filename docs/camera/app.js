@@ -43,7 +43,7 @@ function show() {
   $('wide').textContent = view.z.toFixed(1) + '× · Reset'; $('wide').hidden = !lock && view.z < 1.03;
 }
 function release() {
-  found = lock = null; aim = { x: W / 2, y: H / 2, z: 1 }; $('picks').replaceChildren(); box.classList.remove('lock');
+  found = lock = null; aim = { x: W / 2, y: H / 2, z: 1 }; box.classList.remove('lock');
 }
 $('wide').onclick = () => { release(); hint(''); };
 
@@ -65,7 +65,7 @@ function loop() {
       const want = { x: c.x + c.w / 2 + lock.t.dx / f.k, y: c.y + c.h / 2 + lock.t.dy / f.k, z: c.z }; aim = fit(want);
       const ex = (want.x - aim.x) / c.w, ey = (want.y - aim.y) / c.h; // drifted past the edge of what the camera sees
       if (Math.max(Math.abs(ex), Math.abs(ey)) > .06) { away = 1; const l = back ? ex < 0 : ex > 0; hint(Math.abs(ex) > Math.abs(ey) ? (l ? '← Turn a little left' : 'Turn a little right →') : ey < 0 ? '↑ Tilt up a little' : '↓ Tilt down a little', 0); }
-      else if (away) { away = 0; hint('Got it. Take the shot.'); }
+      else if (away) { away = 0; hint('This is the shot. Take it.', 0); }
     }
   }
   const e = lock && Math.abs(view.z / aim.z - 1) < .02 ? .45 : .16;
@@ -111,13 +111,9 @@ $('find').onclick = async () => {
       if (sub.some(s => s.name === 'person' || s.score > .45)) break; await pause(150);
     }
     const kk = 120 / Math.max(W, H), t = mk(W * kk, H * kk), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(shot.c, 0, 0, t.width, t.height);
-    const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, main } = suggest(sal, sub, W, H, SHAPES[shape]);
-    found = { ...shot, picks }; const a = SHAPES[shape];
-    $('picks').replaceChildren(...picks.map((p, i) => {
-      const n = mk(168 * a, 168), b = document.createElement('button'); n.getContext('2d').drawImage(shot.c, p.x * shot.k, p.y * shot.k, p.w * shot.k, p.h * shot.k, 0, 0, n.width, n.height);
-      n.style.width = 84 * a + 'px'; if (!back) n.style.transform = 'scaleX(-1)'; b.append(n); b.setAttribute('aria-label', `Shot ${i + 1}: ${p.why}`); b.onclick = () => choose(i); return b;
-    }));
-    choose(0);
+    const sal = saliency(g.getImageData(0, 0, t.width, t.height)), { picks, main } = suggest(sal, sub, W, H, SHAPES[shape], 1);
+    found = { ...shot, best: picks[0] };
+    lockOn();
     const m = main[0], e = .012; let tip = '';
     if (sal.light < 38) tip = "It's dark here. More light will help.";
     else if (m && m.w < W * .9) { const l = m.x < W * e, r = m.x + m.w > W * (1 - e); if (l !== r) tip = `Turn ${l === back ? 'left' : 'right'} to fit all of the ${kind(m.name)}, then try again`; }
@@ -125,12 +121,10 @@ $('find').onclick = async () => {
   } catch (e) { console.error(e); hint("Couldn't read that view. Try again."); }
   busy = false; $('scan').hidden = true; $('find').disabled = false; $('find').textContent = found ? 'Find again' : 'Find best shot';
 };
-function choose(i) {
-  const p = found?.picks[i]; if (!p) return; const { f } = found, old = lock?.t;
+function lockOn() {
+  const p = found.best, { f } = found;
   lock = { crop: p, t: new Tracker(f.g, f.w, f.h, { x: p.x * f.k, y: p.y * f.k, w: p.w * f.k, h: p.h * f.k }) };
-  if (old) { lock.t.dx = old.dx; lock.t.dy = old.dy; }
-  aim = fit({ x: p.x + p.w / 2, y: p.y + p.h / 2, z: p.z }); box.classList.add('lock'); away = 0; hint(p.why, 4000);
-  [...$('picks').children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  aim = fit({ x: p.x + p.w / 2, y: p.y + p.h / 2, z: p.z }); box.classList.add('lock'); away = 0; hint('This is the shot. Take it.', 0);
 }
 
 // ---------- pinch and drag by hand ----------
