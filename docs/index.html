@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mitre photo framing</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Frame, mat and arrange your photos. Free, no watermark, works offline.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mitre">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <h1>Mitre</h1>
+  <button id="undo" class="icon" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button id="redo" class="icon" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button>
+  <button id="add">Add photos</button>
+  <button id="save" class="main">Save</button>
+</header>
+<div id="hint" hidden><span>To install: tap the Share button in Safari, then <b>Add to Home Screen</b>.</span><button id="hintx" class="icon" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<main id="stage"><div id="art"><canvas id="cv" aria-hidden="true"></canvas><div id="cells"></div></div></main>
+<section id="edit" hidden aria-label="Selected photo">
+  <label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step="0.01">
+  <button id="rotate">Rotate</button><button id="replace">Replace</button><button id="remove">Remove</button>
+</section>
+<nav role="tablist" id="tabs"></nav>
+<section id="panel" role="tabpanel"></section>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<dialog id="out" aria-labelledby="outh">
+  <h2 id="outh">Your framed photo</h2>
+  <img id="outimg" alt="Finished framed picture">
+  <p id="outmsg"></p>
+  <div><button id="outx">Back to editing</button><button id="share" class="main">Save or share</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
