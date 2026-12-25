@@ -215,7 +215,7 @@ export class Match {
     const p = this.players[c.pid], b = this.ball, has = b.holder === p.id;
     o.mx = I.mx; o.mz = I.mz; o.sprint = I.sprint; o.guard = I.guard; o.face = null; o.shoot = I.shoot; o.aimZ = I.aimZ; o.aimY = I.aimY; o.style = I.style; o.act = I.act; o.lob = I.lob; o.target = -1;
     const moving = hyp(I.mx, I.mz) > 0.15;
-    if (this.flow === 'faceoff' && this.fo) { if (I.fo) this.foInput(c.team, I.fo, p.id); if (p.id !== this.fo.men[c.team]) { const a = this.ai[c.team].drive(p); if (!moving) Object.assign(o, a); } return; }
+    if (this.flow === 'faceoff' && this.fo) { if (I.fo) this.foInput(c.team, I.fo, p.id); if (!this.fo) return; if (p.id !== this.fo.men[c.team]) { const a = this.ai[c.team].drive(p); if (!moving) Object.assign(o, a); } return; }
     // Help the player to the ball when a pass or restart is on its way and the stick is neutral.
     if (this.flow === 'dead' || (b.mode === 'pass' && b.to === p.id)) {
       const a = this.ai[c.team].drive(p);
@@ -306,7 +306,7 @@ export class Match {
       case 'shoot': cap = 0.6; ctl = 0.5; break;
       case 'pass': cap = 0.85; break;
       case 'fake': cap = 0.6; break;
-      case 'check': cap = p.sub === 'body' ? 1.05 : p.t > CHECK[p.sub as 'poke'].wind + CHECK[p.sub as 'poke'].act ? 0.5 : 0.85; ctl = 0.6; break;
+      case 'check': { const C = CHECK[p.sub as 'poke'] as (typeof CHECK)['poke'] | undefined; cap = p.sub === 'body' ? 1.05 : !C ? 0.9 : p.t > C.wind + C.act ? 0.5 : 0.85; ctl = 0.6; break; }
       case 'scoop': cap = 0.88; break;
       case 'stumble': cap = 0.42; ctl = 0.4; break;
       case 'down': case 'celebrate': cap = p.st === 'celebrate' ? 0.55 : 0; ctl = 0.35; break;
