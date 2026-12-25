@@ -23,7 +23,7 @@ export function kits(h: TeamDef, a: TeamDef, safe = false): [Kit, Kit] {
   const homeLight = lum(h.c1) > 0.72; const H = mk(h, h.c1, h.c2, h.c1 === '#ffffff' ? h.c2 : h.c1);
   let V: Kit; if (homeLight) { const dark = lum(a.c1) < 0.55 ? a.c1 : lum(a.c2) < 0.55 ? a.c2 : a.c3; V = mk(a, dark, dark === a.c1 ? a.c2 : a.c1, dark); } else { const ac = lum(a.c1) < 0.62 ? a.c1 : lum(a.c2) < 0.62 ? a.c2 : a.c3; V = mk(a, '#f6f6f2', a.c1 === '#ffffff' ? a.c2 : a.c1, ac); }
   // Broadcast colours must differ too.
-  const d = new THREE.Color(H.ui), e = new THREE.Color(V.ui); if (Math.hypot(d.r - e.r, d.g - e.g, d.b - e.b) < 0.22) { V.ui = lum(a.c2) > 0.86 ? a.c3 : a.c2; V.uiInk = lum(V.ui) > 0.55 ? '#14161c' : '#ffffff'; }
+  const d = new THREE.Color(H.ui).convertLinearToSRGB(), e = new THREE.Color(V.ui).convertLinearToSRGB(); if (Math.hypot(d.r - e.r, d.g - e.g, d.b - e.b) < 0.32) { V.ui = lum(a.c2) > 0.86 ? a.c3 : a.c2; V.uiInk = lum(V.ui) > 0.55 ? '#14161c' : '#ffffff'; }
   return [H, V];
 }
 const HAIR = ['#17120f', '#2a1c14', '#4a2f1c', '#7d5230', '#b98d4f', '#8a3f1e'];

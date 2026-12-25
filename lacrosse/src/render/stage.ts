@@ -18,8 +18,8 @@ export const QUALITY: Quality[] = [
   { name: 'Ultra', dpr: 2, samples: 4, bloom: true, shadow: 4096, crowd: 1, rich: true, blades: 130000, body: 0, precip: 5000 },
 ];
 const GRADE: Record<string, Grade> = {
-  campus: { lift: '#02040a', gain: '#fffaf0', sat: 1.08, contrast: 1.06, bloom: 0.5, vig: 0.19 }, woods: { lift: '#040a06', gain: '#fff6e2', sat: 1.02, contrast: 1.05, bloom: 0.55, vig: 0.24 }, coast: { lift: '#0c0416', gain: '#fff0de', sat: 1.08, contrast: 1.04, bloom: 0.75, vig: 0.22 },
-  night: { lift: '#02061a', gain: '#f4f8ff', sat: 1.08, contrast: 1.1, bloom: 1, vig: 0.26 }, snow: { lift: '#040a14', gain: '#f6faff', sat: 0.96, contrast: 1.05, bloom: 0.4, vig: 0.17 }, championship: { lift: '#02040a', gain: '#fffcf4', sat: 1.1, contrast: 1.08, bloom: 0.5, vig: 0.20 },
+  campus: { lift: '#02040a', gain: '#fffaf0', sat: 0.96, contrast: 1.06, bloom: 0.5, vig: 0.19 }, woods: { lift: '#040a06', gain: '#fff6e2', sat: 0.95, contrast: 1.05, bloom: 0.55, vig: 0.24 }, coast: { lift: '#06060a', gain: '#fff4e6', sat: 0.98, contrast: 1.04, bloom: 0.75, vig: 0.22 },
+  night: { lift: '#02061a', gain: '#f4f8ff', sat: 0.98, contrast: 1.1, bloom: 1, vig: 0.26 }, snow: { lift: '#040a14', gain: '#f6faff', sat: 0.96, contrast: 1.05, bloom: 0.4, vig: 0.17 }, championship: { lift: '#02040a', gain: '#fffcf4', sat: 0.98, contrast: 1.08, bloom: 0.5, vig: 0.20 },
 };
 function weathered(v: VenueDef, w: WeatherId): { sky: SkyDef; light: Light; turf: Turf } {
   const sky = { ...v.sky }, light = { ...v.light }, turf = { ...v.turf }, night = v.id === 'night'; if (w === 'rain') { turf.wet = 0.9; turf.snow *= 0.4; }
