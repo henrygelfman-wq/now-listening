@@ -158,3 +158,4 @@ async function boot() {
   if (q.has('debug')) Object.assign(window as any, { game, cam, scene, renderer, THREE, sdLoop, LOOP });
 }
 boot().catch(e => { console.error(e); $('load').textContent = 'Could not load. Check the connection and reload.'; });
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(url('sw.js')).catch(() => { });
