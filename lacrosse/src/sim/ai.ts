@@ -332,7 +332,7 @@ export class TeamAI {
   }
   private checks(p: Player, h: Player) {
     const m = this.m, br = this.br[this.i(p)]; if (this.human(p) || p.st !== 'free' || p.checkCool > 0 || m.ball.holder !== h.id || m.shield > 0) return; if (h.slot === 9 && hyp(h.x - m.goalX(this.t), h.z) < 4.2) return; const d = dist(p, h), R = m.isPole(p) ? CHECK.reachPole : CHECK.reachShort; if (d > R + 0.1) return; const behind = Math.abs(wrap(heading(p.x - h.x, p.z - h.z) - h.face)) > 2.2; let rate = 0.42 * this.sk.checkRate * (0.4 + 1.1 * p.person.t.aggr) * (m.isPole(p) ? 1.35 : 1); if (h.st === 'charge') rate *= 3.2; if (h.catchT < 0.4) rate *= 1.8; if (h.guard) rate *= 0.7; if (behind) rate *= 0.4 - 0.3 * clamp01(this.sk.checkRate - 0.4); if (p.stamina < 0.2) rate *= 0.4;
-    if (!m.rng.chance(rate * AI.thinkEvery * DT)) return; const cl = -((h.x - p.x) * (h.vx - p.vx) + (h.z - p.z) * (h.vz - p.vz)) / (d || 1); if (!behind && d < 1.5 && (cl > 2 || h.catchT < 0.4) && m.rng.chance(0.35 + 0.4 * (n01(p.person.r.strength) - 0.5))) br.act = 'body'; else br.act = m.rng.chance(m.isPole(p) ? 0.4 : 0.22) && !behind ? 'slap' : 'poke';
+    if (!m.rng.chance(rate * AI.thinkEvery * DT)) return; const cl = -((h.x - p.x) * (h.vx - p.vx) + (h.z - p.z) * (h.vz - p.vz)) / (d || 1); if (!behind && d < 1.7 && (cl > 1.6 || h.catchT < 0.45) && m.rng.chance(0.6 + 0.4 * (n01(p.person.r.strength) - 0.5))) br.act = 'body'; else br.act = m.rng.chance(m.isPole(p) ? 0.4 : 0.22) && !behind ? 'slap' : 'poke';
   }
 
   // ---- per tick steering ---------------------------------------------------

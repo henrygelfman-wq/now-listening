@@ -436,7 +436,7 @@ export class Match {
   private beginShot(p: Player, quick: boolean, sprint = false) {
     const gx = this.goalX(p.team), d = hyp(p.x - gx, p.z), front = this.dir[p.team] * (gx - p.x);
     p.quickPass = quick ? -2 : -1;
-    if (!quick && sprint && d < SHOT.diveRange && d > FIELD.crease - 0.3 && front > 0.2 && hyp(p.vx, p.vz) > 4.2) {
+    if (!quick && sprint && d < SHOT.diveRange && d > FIELD.crease - 0.3 && front > 0.2 && hyp(p.vx, p.vz) > 3.6) {
       this.setState(p, 'dive', 0.62); const a = heading(gx - p.x, -p.z * 0.4); p.dirX = Math.cos(a); p.dirZ = Math.sin(a);
       p.vx = p.dirX * 6.6 + p.vx * 0.3; p.vz = p.dirZ * 6.6 + p.vz * 0.3; this.emit('dive', { p: p.id });
     } else this.setState(p, 'shoot', SHOT.follow);
@@ -559,10 +559,10 @@ export class Match {
     let foul = C.foul * (behind ? CHECK.behindFoul : 1) * (t.guard && k === 'slap' ? 1.5 : 1) * (0.8 + 0.5 * p.person.t.aggr);
     this.emit('check', { p: p.id, q: t.id, s: k, x: (p.x + t.x) / 2, z: (p.z + t.z) / 2, v: close }); t.hitT = 0;
     if (k === 'body') {
-      const pow = (0.35 + close * 0.075) * (0.7 + 0.7 * n01(r.strength)) / (0.7 + 0.6 * n01(q.strength)) * (t.guard ? 0.8 : 1);
+      const pow = (0.36 + close * 0.1) * (0.7 + 0.7 * n01(r.strength)) / (0.7 + 0.6 * n01(q.strength)) * (t.guard ? 0.8 : 1);
       if (!nearBall) foul = 0.75; else if (behind) foul = Math.max(foul, 0.5);
       const push = 2.5 + pow * 5; t.vx += p.dirX * push; t.vz += p.dirZ * push; p.vx *= 0.35; p.vz *= 0.35;
-      if (pow > 0.75 && this.rng.chance(pow - 0.35)) { this.setState(t, 'down', lerp(0.75, 1.25, clamp01(pow - 0.5)), 'hit'); t.dirX = p.dirX; t.dirZ = p.dirZ; this.emit('knockdown', { p: p.id, q: t.id, v: pow, x: t.x, z: t.z }); s = Math.max(s, 0.6); }
+      if (pow > 0.58 && this.rng.chance(pow - 0.18)) { this.setState(t, 'down', lerp(0.75, 1.25, clamp01(pow - 0.5)), 'hit'); t.dirX = p.dirX; t.dirZ = p.dirZ; this.emit('knockdown', { p: p.id, q: t.id, v: pow, x: t.x, z: t.z }); s = Math.max(s, 0.6); }
       else if (this.rng.chance(pow)) this.setState(t, 'stumble', 0.3 + pow * 0.3, 'hit');
       s *= 0.55 + pow * 0.8;
     }

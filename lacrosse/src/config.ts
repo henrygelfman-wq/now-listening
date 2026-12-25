@@ -103,8 +103,8 @@ export const GROUND = { reach: 1.05, base: 0.64, skill: 0.32, crowd: 0.1, timed:
 
 export const GOALIE = {
   arc: 1.25, speed: 5.6, accel: 26,
-  react: 0.155, reactSkill: 0.065, reactJit: 0.05,
-  stick: 5.0, stickSkill: 2.6,
+  react: 0.142, reactSkill: 0.065, reactJit: 0.05,
+  stick: 5.3, stickSkill: 2.6,
   reach: 1.28,          // furthest the stick head gets from the chest
   catchIn: 0.26, catchOut: 1.04, bodyIn: 0.3, bodyOut: 0.92,
   holdMax: 3.6, heat: 0.5,          // a truly hard shot can beat even a good read
@@ -138,7 +138,7 @@ export type WeatherId = 'clear' | 'overcast' | 'rain' | 'snow';
 export const AI = {
   thinkEvery: 6,        // ticks between plan updates
   minSpacing: 5.5,
-  shootAt: 0.38,        // xG needed to shoot with a full shot clock
+  shootAt: 0.41,        // xG needed to shoot with a full shot clock
   shootAtLate: 0.07,
   passMargin: 0.07,
 };
