@@ -32,12 +32,12 @@ export function snowify<T extends THREE.MeshStandardMaterial>(m: T, o: { amount?
       #endif
       vWP = (modelMatrix * wp).xyz; vWN = normalize(mat3(modelMatrix) * wn); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise; uniform float uSnow;`)
+      varying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise; uniform float uSnow; float snowK = 0.;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       ${ao ? 'diffuseColor.rgb *= 1.;' : ''}
       { vec4 nz = texture2D(uNoise, vWP.xz * .21 + vWP.y * .13); float up = normalize(vWN).y;
         float sn = smoothstep(${lo.toFixed(2)}, ${(lo + .22).toFixed(2)}, up + (nz.y - .5) * .7) * clamp(uSnow * ${amount.toFixed(2)} * (.6 + nz.x * .8), 0., 1.);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .85, .92), sn); roughnessFactor = mix(roughnessFactor, .9, sn);
+        snowK = sn; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .85, .92), sn); roughnessFactor = mix(roughnessFactor, .9, sn);
         normal = normalize(mix(normal, normalize(mat3(viewMatrix) * normalize(vWN)), sn * .7)); }`);
   };
   m.customProgramCacheKey = () => `snow${amount}|${lo}|${flutter}`;

@@ -159,8 +159,8 @@ def build(c,sidewin,ws,rw,head,tailL,grille,doors,handles,style='five',cab=False
     def plate(s,z,m,flip):
         out.append(mk([P(s,z-.056,-.26),P(s,z-.056,.26),P(s,z+.056,.26),P(s,z+.056,-.26)],[(0,1,2,3)],m))
         cu=bpy.data.curves.new('x','FONT');cu.body=text;cu.size=.115;cu.align_x='CENTER';cu.align_y='CENTER';cu.resolution_u=1;o=bpy.data.objects.new('x',cu);bpy.context.collection.objects.link(o);cu.materials.append(M['ink'])
-        o.matrix_world=Matrix.Translation(P(s+(.003 if not flip else -.003),z))@Matrix.Rotation(math.pi if flip else 0,4,'Z')@Matrix.Rotation(math.pi/2,4,'X');out.append(o)
-    plate(N+.012,.40,'plateW',False);zr=.80 if not van else .62;zr=min(zr,c.belt-.17);plate(-N-.012,zr,'plateY',True)
+        o.matrix_world=Matrix.Translation(P(s+(.007 if not flip else -.007),z))@Matrix.Rotation(math.pi if flip else 0,4,'Z')@Matrix.Rotation(math.pi/2,4,'X');out.append(o)
+    plate(N+.036,.40,'plateW',False);zr=.80 if not van else .62;zr=min(zr,c.belt-.17);plate(-N-.034,zr,'plateY',True)
     finish(c.name,out)
     # settled snow, as a separate object so only parked cars wear it
     sn=[];rs=[s for s in np.linspace(-c.L/2,c.L/2,400) if c.H(s)>c.roof-.10]
