@@ -23,13 +23,14 @@
   <div id="hud" class="off">
     <div id="pad"></div>
     <div id="ring"><i class="ch l"></i><div id="nub"></div><i class="ch r"></i></div>
-    <div id="top"><button id="menuBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div id="best"></div></div>
-    <div id="score"><div id="pts"></div><div id="sub"></div></div>
+    <div id="top"><button id="menuBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><canvas id="map" width="176" height="176" aria-label="Map"></canvas><div id="tl"><div id="street"></div><div id="best"></div></div></div>
+    <div id="score"><div id="pts"></div><div id="sub"></div><div id="linkw"><i id="link"></i></div></div>
     <div id="toast"></div>
     <div id="meter"><svg viewBox="0 0 120 200" aria-hidden="true"><path id="mBack" d=""/><path id="mSweet" d=""/><path id="mDanger" d=""/><g id="mNeedle"><path d="M0 0 L-14 -6 L-14 6 Z"/></g><text id="mTxt" x="58" y="112">0°</text></svg></div>
     <div id="speed"><b id="kmh">0</b><span>km/h</span><div id="surf"></div></div>
     <div id="btns">
       <button data-k="kick" class="b kick"><svg viewBox="0 0 24 24"><path d="M5 3h5l1 8 9 3.5c1.3.5 2 1.5 2 3V20H11c-4 0-6-2-6-6z"/></svg><span id="kickLbl">KICK</span></button>
+      <button data-k="trick" class="b trick"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.8 6.2.7-4.6 4.2 1.3 6.2-5.5-3.200-5.500 3.200 1.300-6.200L3.200 9.500l6.200-.7z"/></svg><span id="trickLbl">HOP</span></button>
       <button data-k="use" class="b use"><svg viewBox="0 0 24 24"><path d="M12 3v11M7 9l5 5 5-5M4 20h16"/></svg><span id="useLbl">GET OFF</span></button>
       <button data-k="pull" class="b pull"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="17.5" r="3.5"/><circle cx="17" cy="7" r="3.5"/><path d="M6.5 17.5 17 7M9 10l4-1"/></svg><span id="pullLbl">WHEELIE</span></button>
       <button data-k="brake" class="b brake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M18 6c2 3 2 8 0 11"/></svg><span id="brakeLbl">BRAKE</span></button>
@@ -44,8 +45,9 @@
       <label>Time<span class="seg" data-s="time"><button data-v="10.5">Day</button><button data-v="15.3">Dusk</button><button data-v="20">Night</button></span></label>
       <label>Snow<span class="seg" data-s="snow"><button data-v="0">Clear</button><button data-v="0.35">Flurries</button><button data-v="1">Heavy</button></span></label>
       <label>Sound<span class="seg" data-s="vol"><button data-v="0">Off</button><button data-v="0.8">On</button></span></label>
-    </div><div class="acts"><button id="resetBtn">Back to start</button><button id="resume" class="go">Ride on</button></div></div></div>
-  <div id="title"><div class="tin"><h1>Slush<br/>Hour</h1><p>Stage 1 test street. One bike, one black puffer, no gritters.</p><button id="install">Install app</button><button id="play" disabled><span id="load">Defrosting…</span></button><p id="hint"></p><p class="dim small">People: Microsoft Rocketbox (MIT). Everything else is original. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div></div>
+    </div><div class="acts"><button class="togarage">Garage</button><button id="resetBtn">Back to start</button><button id="resume" class="go">Ride on</button></div></div></div>
+  <div id="title"><div class="tin"><h1>Slush<br/>Hour</h1><p>Westminster, in the snow. One bike, one black puffer, no gritters.</p><button id="install">Install app</button><button id="play" disabled><span id="load">Defrosting…</span></button><button class="togarage" id="tg">Garage</button><p id="hint"></p><p class="dim small">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. People: Microsoft Rocketbox (MIT). <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div></div>
+  <div id="garage" class="off"><div id="gview"></div><div id="gpanel"><div id="ghead"><div id="gtabs"><button data-t="Paint">Paint</button><button data-t="Parts">Parts</button><button data-t="Tune">Tune</button><button data-t="Looks">Looks</button></div><button id="gdone" class="go">Done</button></div><div id="gbody"></div></div></div>
   <div id="a2hs" class="off"><p><b>Add to Home Screen for full screen.</b> Tap Share, then “Add to Home Screen”.</p><button id="a2x">Got it</button></div>
   <div id="how" class="off"><div class="card"><h2>Get rid of the Safari bar</h2><ol><li>In Safari, tap the Share button. If you can’t see it, tap ••• first.</li><li>Scroll down and tap “Add to Home Screen”.</li><li>If there’s an “Open as Web App” switch, leave it on. Tap Add.</li><li>Open Slush Hour from its icon and turn your phone sideways.</li></ol><div class="acts"><button id="howx" class="go">Got it</button></div></div></div>
   <div id="rotate"><div><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M50 20c6 6 6 18 0 24m0 0-1-7m1 7 7-2"/></svg><h2>Rotate your phone</h2><p>You can’t wheelie sideways.</p><p class="inst">Want it as an app? Add it now: tap Share (or ••• then Share), then “Add to Home Screen”.</p></div></div>

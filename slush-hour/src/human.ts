@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { snowify, tex, clamp, damp, lerp } from './shared';
-import { GROUP, groups } from './street';
+import { GROUP, groups } from './city';
 const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4;
 const B = (s: string) => 'Bip01_' + s;
 const v1 = new V(), v2 = new V(), v3 = new V(), q1 = new Q(), q2 = new Q(), m1 = new M4(), m2 = new M4();
@@ -9,7 +9,7 @@ const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
 const basis = (d: THREE.Vector3, h: THREE.Vector3, o: THREE.Matrix4) => { const b = v3.crossVectors(h, d).normalize(), hh = new V().crossVectors(d, b).normalize(); return o.makeBasis(hh, b, d); };
 interface Bone { o: THREE.Object3D; parent: string; lp: THREE.Vector3; lq: THREE.Quaternion; bq: THREE.Quaternion; bp: THREE.Vector3; q: THREE.Quaternion; p: THREE.Vector3 }
 const FINGERS = ['0', '01', '02', '1', '11', '12', '2', '21', '22', '3', '31', '32', '4', '41', '42'];
-export interface RidePose { steer: number; back: number; pitch: number; lean: number; speed: number; oneHand: number; kick: number; kickSide: number; bump: number; brake: number; t: number; gripL: THREE.Vector3; gripR: THREE.Vector3; steerQ: THREE.Quaternion; air: number }
+export interface RidePose { steer: number; back: number; pitch: number; lean: number; speed: number; oneHand: number; kick: number; kickSide: number; bump: number; brake: number; t: number; gripL: THREE.Vector3; gripR: THREE.Vector3; steerQ: THREE.Quaternion; air: number; pose?: number }
 
 /** One rigged person. All posing is done in "character space" (rest pose metres, facing +Z). */
 export class Human {
@@ -57,26 +57,29 @@ export class Human {
   private one = 0; private kk = 0;
   ride(p: RidePose, frame: THREE.Matrix4, dt: number) {
     frame.decompose(this.group.position, this.group.quaternion, this.group.scale); const E = new THREE.Euler(), R = (x: number, y = 0, z = 0) => new Q().setFromEuler(E.set(x, y, z, 'YXZ'));
-    this.one = damp(this.one, p.oneHand, 9, dt); this.kk = damp(this.kk, p.kick, 22, dt);
-    const crouch = clamp(p.speed / 22, 0, 1) * (1 - p.back), stand = p.air * .10; const pel = new V(-p.lean * .05, .935 - p.bump * .5 + stand, .25 - p.back * .17 + p.brake * .02);
+    const ps = p.pose ?? 0, on = (k: string, v: boolean) => this.tk[k] = damp(this.tk[k] ?? 0, v ? 1 : 0, 10, dt), up = on('up', ps === 3 || ps === 7), two = on('two', ps === 2), leg = on('leg', ps === 4 || ps === 5), sup = on('sup', ps === 6), tuck = on('tuck', ps === 8); if (leg < .02 || ps === 4 || ps === 5) this.legS = ps === 5 ? -1 : ps === 4 ? 1 : this.legS;
+    this.one = damp(this.one, Math.max(p.oneHand, two), 9, dt); this.kk = damp(this.kk, p.kick, 22, dt);
+    const crouch = clamp(p.speed / 22, 0, 1) * (1 - p.back), stand = p.air * .10; const pel = new V(-p.lean * .05, .935 - p.bump * .5 + stand, .25 - p.back * .17 + p.brake * .02); pel.y += up * .30 + sup * .42 + tuck * .04; pel.z += up * .06 - sup * .62; pel.x += leg * this.legS * -.05;
     // lean as far back as straight arms allow
-    let lean = .34 + crouch * .34 - p.back * .62 + p.brake * .10; const side = -p.lean * .30; const gl = p.gripL, reach = .56;
+    let lean = .34 + crouch * .34 - p.back * .62 * (1 - up * .5) + p.brake * .10 + sup * .95 + tuck * .45 - two * .22 - up * .10; const side = -p.lean * .30; const gl = p.gripL, reach = .56;
     for (let i = 0; i < 9; i++) { const sh = v1.set(.19, Math.cos(lean) * .50, Math.sin(lean) * .50).add(pel); if (sh.distanceTo(gl) < reach) break; lean += .07; }
     const yaw = p.steer * .10 + this.one * .22; this.setPelvis(pel); this.turn(B('Pelvis'), R(lean * .35 - .12, 0, side * .3)); this.setPelvis(pel);
     this.turn(B('Spine'), R(lean * .55, yaw * .3, side * .5)); this.turn(B('Spine1'), R(lean * .85, yaw * .6, side * .8)); this.turn(B('Spine2'), R(lean * 1.1 + Math.sin(p.t * 1.9) * .012, yaw, side)); this.turn(B('Neck'), R(lean * .7 + p.pitch * .35, yaw + p.steer * .1, side * .3));
     // eyes on the road, whatever the bike is doing
     this.turn(B('Head'), R(clamp(p.pitch * .78 - .02 + crouch * .06, -.3, .72) + Math.sin(p.t * 1.1) * .015, p.steer * .32 + Math.sin(p.t * .53) * .05, p.lean * .5)); for (const s of ['L', 'R']) this.setL(B(s + '_Clavicle'));
-    for (const s of ['L', 'R'] as const) { const sg = s === 'L' ? 1 : -1, t = (s === 'L' ? p.gripL : p.gripR).clone(); t.add(new V(-sg * .012, .042, -.088).applyQuaternion(p.steerQ)); const free = s === 'L' ? this.one : 0;
-      if (free > .01) { const w = new V(.58, 1.52 + Math.sin(p.t * 5) * .05, .12 + Math.sin(p.t * 7) * .07); t.lerp(w, free); }
+    for (const s of ['L', 'R'] as const) { const sg = s === 'L' ? 1 : -1, t = (s === 'L' ? p.gripL : p.gripR).clone(); t.add(new V(-sg * .012, .042, -.088).applyQuaternion(p.steerQ)); const free = s === 'L' ? this.one : two;
+      if (free > .01) { const w = new V(sg * (.58 + two * .12), 1.52 - two * .06 + Math.sin(p.t * 5 + sg) * .05, .12 + Math.sin(p.t * 7) * .07); t.lerp(w, free); }
       this.limb(B(s + '_UpperArm'), B(s + '_Forearm'), B(s + '_Hand'), t, new V(sg * .75, -.45 + free * .2, -.4), false);
-      if (free > .4) this.hand(s, .12 + Math.abs(Math.sin(p.t * 6)) * .25, p.steerQ, new V(.45, .85, .15), new V(0, .1, 1)); else this.hand(s, 1.02, p.steerQ);
+      if (free > .4) this.hand(s, .12 + Math.abs(Math.sin(p.t * 6)) * .25, p.steerQ, new V(sg * .45, .85, .15), new V(0, .1, 1)); else this.hand(s, 1.02, p.steerQ);
       // feet
       const ft = new V(sg * .185, .455, .425); let toe = -.05 - p.back * .10; const kick = p.kickSide === sg ? this.kk : 0; if (kick > .01) { ft.lerp(new V(sg * .82, .72, .62), kick); toe -= kick * .7; }
+      if (leg > .01 && sg === -this.legS) { ft.lerp(new V(this.legS * .52, .86, .34), leg); toe -= leg * .5; } if (sup > .01) { ft.lerp(new V(sg * .16, 1.28, -1.05), sup); toe += sup * 1.1; }
       const slow = p.speed < .7 && s === 'L' ? clamp(1 - p.speed / .7, 0, 1) * (1 - kick) : 0; if (slow > 0) ft.lerp(new V(.30, .10 + p.lean * .2, .30), slow);
       this.limb(B(s + '_Thigh'), B(s + '_Calf'), B(s + '_Foot'), ft, new V(sg * (.30 + p.back * .1), .25, 1), true); this.turn(B(s + '_Foot'), R(toe * (1 - slow), sg * .16 + kick * sg * 1.1, 0)); this.setL(B(s + '_Toe0')); }
     this.applyBlend(dt);
   }
   // ---- walking --------------------------------------------------------------
+  private tk: Record<string, number> = {}; private legS = 1;
   cur = ''; play(n: string, fade = .22) { if (this.cur === n) return; const a = this.actions[n]; a.reset().setEffectiveWeight(1).fadeIn(fade).play(); if (this.cur) this.actions[this.cur].fadeOut(fade); this.cur = n; }
   stopClips() { this.mixer.stopAllAction(); this.cur = ''; }
   walk(dt: number, speed: number) { this.group.scale.setScalar(1); const n = speed < .15 ? 'idle' : speed < 2.4 ? 'walk' : speed < 5 ? 'run' : 'sprint'; this.play(n); const a = this.actions[n]; a.timeScale = n === 'idle' ? 1 : n === 'walk' ? speed / 1.45 : n === 'run' ? speed / 3.6 : speed / 5.8; this.mixer.update(dt); this.applyBlend(dt); }
