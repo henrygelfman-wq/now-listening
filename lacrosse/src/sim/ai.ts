@@ -133,7 +133,7 @@ export class TeamAI {
   // ---- goalie --------------------------------------------------------------
   private planGoalie() {
     const m = this.m, g = m.goalie(this.t); if (!m.live(g)) return; const b = m.ball, d = -m.dir[this.t], gx = d * FIELD.goalX; if (b.holder === g.id) return; // d points at his own goal
-    let bx = b.x, bz = b.z; if (b.mode === 'pass') { const k = clamp01(b.t / 0.25); bx = lerp(m.players[b.from].x, b.x, k); bz = lerp(m.players[b.from].z, b.z, k); }
+    let bx = b.x, bz = b.z; if (b.mode === 'pass') { const k = clamp01((b.t - this.sk.react * 0.4) / 0.2); bx = lerp(m.players[b.from].x, lerp(b.x, b.cx, 0.6), k); bz = lerp(m.players[b.from].z, lerp(b.z, b.cz, 0.6), k); }
     const out = d * (gx - bx), far = hyp(gx - bx, bz); let a = heading(bx - gx, bz); let arc = 1.25 + clamp((far - 8) / 40, 0, 0.6);
     if (far > 45) arc = 3;
     if (out < 0.8) { const s = Math.sign(bz) || 1; this.set(g, gx - d * 0.75, s * clamp(Math.abs(bz) * 0.25, 0.1, 0.72), 'goalie', false, 0.85, false, heading(bx - g.x, bz - g.z)); return; }
@@ -174,7 +174,7 @@ export class TeamAI {
   private backUp(act: Player[]) { const m = this.m, b = m.ball, d = m.dir[this.t]; const ex = d * (FIELD.halfL - 1.5), s = hyp(b.vx, b.vz) > 1 ? (ex - b.x) / (b.vx || 1) : 0; const ez = clamp(b.z + b.vz * Math.max(0, s), -FIELD.halfW + 2, FIELD.halfW - 2); const c = act.filter(p => p.id !== b.shot!.by).sort((a, e) => hyp(a.x - ex, a.z - ez) - hyp(e.x - ex, e.z - ez)); if (c[0]) this.set(c[0], ex, ez, 'backup', true); }
   private openScore(p: Player, x: number, z: number, bx: number, bz: number): number {
     const m = this.m; let near = 9, lane = 1; for (const o of this.opp()) { if (!m.live(o) || o.slot === 9) continue; const d = hyp(o.x - x, o.z - z); if (d < near) near = d; const [s, t] = segDist(o.x, o.z, bx, bz, x, z); if (t > 0.12 && t < 0.92 && s < 1.6) lane -= 0.45 * (1 - s / 1.6); }
-    for (const q of this.ps()) if (q !== p && m.live(q) && q.slot < 6) { const d = hyp(q.x - x, q.z - z); if (d < AI.minSpacing) near -= (AI.minSpacing - d) * 0.6; } const gx = m.goalX(this.t); if (hyp(x - gx, z) < FIELD.crease + 0.7) return -5;
+    for (const q of this.ps()) if (q !== p && m.live(q) && q.slot < 6) { const d = hyp(q.x - x, q.z - z); if (d < AI.minSpacing) near -= (AI.minSpacing - d) * 1.1; } const gx = m.goalX(this.t); if (hyp(x - gx, z) < FIELD.crease + 0.7) return -5;
     return Math.min(near, 5) * 0.55 + lane * 2.2 + xgAt(m, p, x, z, false) * 2;
   }
   private startTasks(act: Player[], h: Player | null, driving: boolean, gx: number, creaseLove: number) {
@@ -182,7 +182,7 @@ export class TeamAI {
     if (this.pickFor >= 0) { const c = m.players[this.pickFor]; this.pickFor = -1; if (c.team === this.t && m.ball.holder === c.id) { const q = act.filter(p => p !== c && !this.human(p)).sort((a, e) => dist(a, c) - dist(e, c))[0]; if (q) { const br = this.br[this.i(q)]; br.task = 'pick'; br.taskT = 4; m.emit('pickCall', { p: q.id }); this.note = 'pick called'; } } }
     const busy = act.some(p => { const t = this.br[this.i(p)].task; return t === 'cut' || t === 'pick' || t === 'roll'; });
     const hx = Math.abs(gx) - d * h.x; // how far out the ball is
-    if (!busy && !(this.phase === 'settled' && 80 - m.shotClock < 6) && m.time - this.lastCut > (this.phase === 'fastbreak' ? 0.8 : 2.4 - creaseLove) && m.rng.chance(driving ? 0.16 : 0.09)) {
+    if (!busy && !(this.phase === 'settled' && 80 - m.shotClock < 6) && m.time - this.lastCut > (this.phase === 'fastbreak' ? 0.8 : 5 - creaseLove * 2.5) && m.rng.chance(driving ? 0.14 : 0.07)) {
       let best: Player | null = null, bs = 0.25, bx = 0, bz = 0; for (const p of act) { if (p === h || this.human(p) || p.st !== 'free' || this.br[this.i(p)].task) continue; const pd = hyp(p.x - gx, p.z); if (pd < 4 || pd > 19) continue; const [o, od] = m.nearestOpp(p); const s0 = Math.sign(h.z - 0.01) || 1; const tx = gx - d * m.rng.range(3.7, 5.5), tz = (hx < 1 ? s0 * 1 : -s0 * 1) * m.rng.range(0.5, 2.6); let sc = Math.min(4, od) * 0.2 + m.rng.next() * 0.4; if (o && Math.abs(wrap(heading(h.x - o.x, h.z - o.z) - o.face)) < 0.8 && Math.abs(wrap(heading(p.x - o.x, p.z - o.z) - o.face)) > 1.5) sc += 0.6; if (sc > bs) { bs = sc; best = p; bx = tx; bz = tz; } }
       if (best) { const br = this.br[this.i(best)]; br.task = 'cut'; br.taskT = 2.1; br.tx = bx; br.tz = bz; this.lastCut = m.time; const crease = act.find(p => p !== best && p !== h && hyp(p.x - gx, p.z) < 6.5); if (crease) { const s = this.spots[crease.slot]; this.spots[crease.slot] = this.spots[best.slot]; this.spots[best.slot] = s; } }
     }
@@ -198,7 +198,7 @@ export class TeamAI {
 
   /** Chance a pass gets there, from where defenders are now and how long it takes. */
   passSafety(p: Player, q: Player, lob: boolean): number {
-    const m = this.m, d = dist(p, q), T = d / (lob ? 15 : 23), qx = q.x + q.vx * T * 0.9, qz = q.z + q.vz * T * 0.9; let s = 1; for (const o of this.opp()) {
+    const m = this.m, d = dist(p, q), T = d / (lob ? 12 : 23), qx = q.x + q.vx * T * 0.9, qz = q.z + q.vz * T * 0.9; let s = 1; for (const o of this.opp()) {
       if (!m.live(o) || o.slot === 9 || o.st === 'down') continue; const [e, t] = segDist(o.x + o.vx * T * 0.4, o.z + o.vz * T * 0.4, p.x, p.z, qx, qz); const R = m.isPole(o) ? 1.7 : 1.35; if (e < R && t > 0.06) { if (lob && t > 0.2 && t < 0.72) s *= 0.96; else s *= 1 - 0.34 * (1 - e / R * 0.6); } const dq = hyp(o.x - qx, o.z - qz) - T * 1.2; if (dq < 2.2) s *= 1 - 0.36 * (1 - clamp01(dq / 2.2)); }
     return s * (1 - Math.max(0, d - 22) * 0.012);
   }
@@ -209,16 +209,16 @@ export class TeamAI {
     const clk = Math.min(m.shotClock, m.quarter >= 4 && m.score[this.t] <= m.score[1 - this.t] ? m.clock : m.clock + 6), lead = m.score[this.t] - m.score[1 - this.t], protect = m.quarter >= 4 && lead > 0 && m.clock < 45 + 25 * lead && m.shotClock > 11, chase = m.quarter >= 4 && lead < 0 && m.clock < 90;
     if (m.time >= br.dec && br.mode !== 'shoot') {
       br.dec = m.time + 0.13 + sk.react * 0.35 * m.rng.next(); const eye = () => 1 + m.rng.gauss() * 0.16 * sk.noise;
-      const xg = xgAt(m, p, p.x, p.z) * eye(); let want = lerp(AI.shootAtLate, AI.shootAt, clamp01((clk - 3) / 42)) * sk.patience * (1.14 - 0.28 * per.t.shoot); if (this.phase === 'fastbreak') want *= 1.08; if (this.phase === 'manup') want *= 1.12; if (protect) want = Math.max(want, 0.42); if (chase) want *= 0.85; if (this.isDef(p)) want *= 1.5; want *= 1.12 - 0.2 * tm.style.tempo;
+      const xg = xgAt(m, p, p.x, p.z) * eye(); let want = lerp(AI.shootAtLate, AI.shootAt, clamp01((clk - 2) / 32)) * sk.patience * (1.14 - 0.28 * per.t.shoot); if (this.phase === 'fastbreak') want *= 1.08; if (this.phase === 'manup') want *= 1.12; if (protect) want = Math.max(want, 0.42); if (chase) want *= 0.85; if (this.isDef(p)) want *= 1.5; want *= 1.12 - 0.2 * tm.style.tempo;
       const early = this.phase === 'settled' && 80 - m.shotClock < 9 && m.shotClock > 30 && m.clock > 15; let best: Player | null = null, bv = -1, bs = 0, bl = false; for (const q of this.ps()) { if (q === p || !m.live(q) || q.st === 'down' || q.slot === 9 || br.target === q.id && m.time < br.taskT) continue; const dq = dist(p, q); if (dq < 3.2 || dq > 34 || d * q.x < 0.5) continue; if (m.rng.next() > sk.vision && dq > 9) continue; if (this.br[this.i(q)].task === 'sub' || this.isDef(q)) continue;
-        const T = dq / 23, qx = q.x + q.vx * T, qz = q.z + q.vz * T; let s = this.passSafety(p, q, false), lob = false; if (s < 0.75 && dq > 9) { const l = this.passSafety(p, q, true) * 0.93; if (l > s) { s = l; lob = true; } }
+        const T = dq / 23, qx = q.x + q.vx * T, qz = q.z + q.vz * T; let s = this.passSafety(p, q, false), lob = false; if (s < 0.75 && dq > 9) { const l = this.passSafety(p, q, true) * 0.8; if (l > s) { s = l; lob = true; } }
         let v = xgAt(m, q, qx, qz) * eye(); if (v > 0.22 && s > 0.6) v *= 1.12; if (early && hyp(qx - gx, qz) < 9 && v < 0.42) v *= 0.45; const v1 = v * Math.pow(s, 2) - (1 - s) * 0.5; if (v1 > bv) { bv = v1; best = q; bs = s; bl = lob; } }
       const help = this.helpers(p, 4.2), beat = o ? (o.st === 'stumble' || hyp(o.x - gx, o.z) > D - 0.2) : true;
       const mine = br.mode === 'drive' ? xg + (beat && help < 2 ? 0.09 : 0) + (D > 6 && beat ? 0.05 : 0) : xg;
       if (xg > want && (out > 0.9) && (xg + 0.05 > bv || clk < 2.5) && D < 19) { this.shoot(p, br, xg, od, gx); return; }
       if (clk < 1.6 && out > 0.5 && D < 26) { this.shoot(p, br, xg, od, gx); return; }
       const heldT = br.since, limit = lerp(6.2, 3.4, tm.style.tempo) * (protect ? 1.5 : 1), press = od < 1.5 && br.mode !== 'drive';
-      const go = best && bs > 0.55 && ((bv > mine + AI.passMargin * (br.mode === 'drive' ? 1.6 : 1) && bv > want * 0.8) || (br.mode === 'drive' && help >= 2 && bs > 0.7) || (br.mode !== 'drive' && heldT > limit && bs > 0.8 && m.rng.chance(0.3 + 0.3 * per.t.feed)) || (press && heldT > 1 && bs > 0.85 && m.rng.chance(0.2)));
+      const go = best && bs > 0.55 && ((bv > mine + AI.passMargin * (br.mode === 'drive' ? 1.6 : 1) && bv > want * 0.95) || (br.mode === 'drive' && help >= 2 && bs > 0.7) || (br.mode !== 'drive' && heldT > limit && bs > 0.8 && m.rng.chance(0.3 + 0.3 * per.t.feed)) || (press && heldT > 1 && bs > 0.85 && m.rng.chance(0.2)));
       if (go) { br.act = 'pass'; br.target = best!.id; br.lob = bl; br.mode = 'hold'; return; }
       if (br.mode !== 'drive') {
         const mis = o ? (n01(per.r.agility) + n01(per.r.speed) - n01(o.person.r.defense) - n01(o.person.r.speed)) * 0.5 : 0.5; const rate = (0.05 + 0.13 * per.t.dodgeRate + 0.12 * mis) * (this.phase === 'fastbreak' ? 6 : this.phase === 'manup' ? 0.35 : 1) * (protect ? 0.05 : 1) * (clk < 26 ? 2.6 : 1) * (early ? 0.25 : 1) * (m.time - this.lastDrive > 1.6 ? 1 : 0.15);
@@ -230,7 +230,7 @@ export class TeamAI {
     const s = br.side; if (br.mode === 'drive') {
       let tx: number, tz: number; if (out < 1.8) { const v = s * 5.2; tx = gx - d * 2.7; tz = v * d; if (Math.abs(p.z) > 3.6 && Math.sign(p.z * d) === s && out > -1.2) { tx = gx - d * 4.2; tz = s * d * 4; } } else { const w = D > 10 ? 6.2 : 3; tx = gx - d * (D > 10 ? 6.5 : 4.2); tz = s * d * w; if (D < 6.2 && out > 2) { tx = gx - d * 4; tz = p.z * 0.35; } }
       this.set(p, tx, tz, 'drive', p.stamina > 0.08, 1.2); this.avoidCrease(p, gx);
-      if (o && od < 2.3 && p.cool <= 0 && p.stamina > 0.12 && m.time > br.dodge) { const a = heading(tx - p.x, tz - p.z), ao = heading(o.x - p.x, o.z - p.z); if (Math.abs(wrap(a - ao)) < 0.95 || o.st === 'check') { br.act = 'dodge'; br.target = 1000 + this.pickDodge(p, o); br.dodge = m.time + 0.8 + m.rng.next() * 1.2; if (m.rng.chance(0.35)) br.side = -s; } }
+      if (o && od < 2.3 && p.cool <= 0 && p.stamina > 0.12 && m.time > br.dodge) { const a = heading(tx - p.x, tz - p.z), ao = heading(o.x - p.x, o.z - p.z); if (Math.abs(wrap(a - ao)) < 0.95 || o.st === 'check') { br.act = 'dodge'; br.target = 1000 + this.pickDodge(p, o); br.dodge = m.time + 1.1 + m.rng.next() * 1.7; if (m.rng.chance(0.35)) br.side = -s; } }
     } else if (br.mode === 'shoot') { const t = this.it[this.i(p)]; if (od > 3.2) { t.x = p.x; t.z = p.z; t.hold = true; } }
     else { // probe the perimeter: keep moving, keep the body between him and the ball
       const [hx, hz] = this.w(this.phase === 'manup' ? FORMS.up[this.spots[p.slot] ?? 0] : FORMS[this.form][this.spots[p.slot] ?? 0]); br.wob += 0.1; let x = p.slot < 6 ? hx : p.x, z = p.slot < 6 ? hz : p.z * 0.9; if (D < 8.5 && out > 0) { const k = 11 / D; x = gx + (p.x - gx) * k; z = p.z * k; } if (D > 24) { x = gx - d * 15; z = p.z * 0.75; } x += Math.cos(br.wob * 1.1 + p.id) * 1.3; z += Math.sin(br.wob * 0.8 + p.id) * 2.6;
@@ -247,7 +247,7 @@ export class TeamAI {
 
   private shoot(p: Player, br: Brain, xg: number, od: number, gx: number) {
     const m = this.m, g = m.goalie(1 - this.t), sk = this.sk; br.mode = 'shoot'; br.modeT = 0; const room = od > 3.4; br.shootT = m.time + (room ? m.rng.range(0.42, 0.62) : m.rng.range(0.2, 0.42)); br.style = m.rng.chance(0.62) ? p.person.t.style : m.rng.pick([0, 0, 1, 2]);
-    let bs = -1; for (const z of [-0.74, 0.74]) for (const y of [0.13, 0.5, 0.84, -0.45]) { // attack the space the goalie is not covering
+    let bs = -1; for (const z of [-0.66, 0.66]) for (const y of [0.15, 0.5, 0.8, -0.45]) { // attack the space the goalie is not covering
       const [off] = segDist(g.x, g.z, p.x, p.z, gx, z); const hi = y < 0 ? 0.35 : y * 2; let s = hyp(off, (hi - 1.15) * 0.62) + m.rng.next() * 0.32 * sk.noise; if (y < 0) s += (p.person.t.bounce - 0.3) * 0.5; if (s > bs) { bs = s; br.aimZ = z; br.aimY = y; } } this.set(p, p.x + p.vx * 0.5, p.z + p.vz * 0.5, 'shoot', false, 1); this.avoidCrease(p, gx); void xg;
   }
 
@@ -263,7 +263,7 @@ export class TeamAI {
   private outlet(p: Player, x: number, z: number, bx: number, bz: number) { let near = 8, lane = 0; if (Math.abs(z) > 28.5) return -4; for (const o of this.opp()) { if (!this.m.live(o) || o.slot === 9) continue; near = Math.min(near, hyp(o.x - x, o.z - z)); const [s, t] = segDist(o.x, o.z, bx, bz, x, z); if (t > 0.1 && t < 0.95 && s < 2) lane -= 2 - s; } void p; return near * 0.6 + lane; }
   private clearCarrier(p: Player) {
     const m = this.m, br = this.br[this.i(p)], d = m.dir[this.t], [o, od] = m.nearestOpp(p), u = d * p.x, gk = p.slot === 9; if (p.carryT < 0.09) { br.mode = 'hold'; br.modeT = 0; br.since = 0; br.dec = m.time + 0.2 + this.sk.react * m.rng.next(); br.act = ''; }
-    if (m.time >= br.dec) { br.dec = m.time + 0.18 + this.sk.react * 0.4 * m.rng.next(); let best: Player | null = null, bv = 0, bl = false; for (const q of this.ps()) { if (q === p || !m.live(q) || q.st === 'down' || this.br[this.i(q)].task === 'sub') continue; const dq = dist(p, q); if (dq < 5 || dq > 38 || Math.abs(q.z) > 28) continue; let s = this.passSafety(p, q, false), lob = false; if (s < 0.85 && dq > 13) { const l = this.passSafety(p, q, true) * 0.95; if (l > s) { s = l; lob = true; } } const [, qo] = m.nearestOpp(q); const gain = d * q.x - u; const v = gain * 0.022 + Math.min(6, qo) * 0.09 - Math.pow(1 - s, 1) * 2.6 - (q.slot === 9 ? 0.5 : 0) + (d * q.x > 0 ? 0.12 : 0); if (v > bv) { bv = v; best = q; bl = lob; } }
+    if (m.time >= br.dec) { br.dec = m.time + 0.18 + this.sk.react * 0.4 * m.rng.next(); let best: Player | null = null, bv = 0, bl = false; for (const q of this.ps()) { if (q === p || !m.live(q) || q.st === 'down' || this.br[this.i(q)].task === 'sub') continue; const dq = dist(p, q); if (dq < 5 || dq > 38 || Math.abs(q.z) > 28) continue; let s = this.passSafety(p, q, false), lob = false; if (s < 0.85 && dq > 13) { const l = this.passSafety(p, q, true) * 0.86; if (l > s) { s = l; lob = true; } } const [, qo] = m.nearestOpp(q); const gain = d * q.x - u; const v = gain * 0.022 + Math.min(6, qo) * 0.09 - Math.pow(1 - s, 1) * 2.6 - (q.slot === 9 ? 0.5 : 0) + (d * q.x > 0 ? 0.12 : 0); if (v > bv) { bv = v; best = q; bl = lob; } }
       const urgent = m.clearT < 7, press = od < 3.2; const need = gk ? (br.since > 0.7 ? 0.12 : 0.5) : press ? 0.22 : urgent ? 0.4 : 0.62; if (best && bv > need && (gk || press || d * best.x - u > 7)) { br.act = 'pass'; br.target = best.id; br.lob = bl; return; } }
     if (gk) { if (br.since > 3 || od < 2) this.set(p, p.x + d * 6, p.z + (Math.sign(p.z) || 1) * 5, 'outlet-run', true); else this.set(p, p.x, p.z, 'survey', false, 0.5, false, d > 0 ? 0 : Math.PI); return; }
     let x = p.x + d * 9, z = p.z; if (o && od < 7) { const side = Math.sign(p.z - o.z) || (p.z > 0 ? -1 : 1), k = (7 - od) * 1.3; z += side * k; if (Math.abs(z) > 26) z = Math.sign(z) * 26; if (od < 2 && p.cool <= 0 && d * (o.x - p.x) > 0 && m.rng.chance(0.2)) { br.act = 'dodge'; br.target = 1000 + this.pickDodge(p, o); } }
@@ -359,7 +359,7 @@ export class TeamAI {
     c.mx = mx; c.mz = mz; if (has) c.face = null;
     if (br.act) { c.act = br.act; br.act = ''; if (c.act === 'dodge') { const s = br.side * dr, g = m.goalX(this.t); const a = heading(g - p.x, -p.z); if (c.target === 1000) { c.mx = Math.cos(p.face) * 0.6 - Math.sin(p.face) * s; c.mz = Math.sin(p.face) * 0.6 + Math.cos(p.face) * s; } void a; } }
     if (has && br.mode === 'shoot') { c.shoot = m.time < br.shootT; if (!c.shoot && p.st !== 'charge') br.mode = 'hold'; if (br.modeT > 2) br.mode = 'hold'; const gx = m.goalX(this.t); if (hyp(gx - p.x, p.z) < SHOT.diveRange && p.stamina > 0.3) c.sprint = c.sprint || hyp(p.vx, p.vz) > 6.5; }
-    if (!has && b.mode === 'pass' && b.to === p.id && !br.quick && b.t > 0.1) { br.quick = true; const gx = m.goalX(this.t), D = hyp(gx - b.cx, b.cz); if (D < 7.5 && xgAt(m, p, b.cx, b.cz) > AI.shootAt && m.rng.chance(0.62 * this.sk.vision)) { this.shoot(p, br, 0.4, 1, gx); br.mode = 'hold'; br.lx = 1; } else br.lx = 0; }
+    if (!has && b.mode === 'pass' && b.to === p.id && !br.quick && b.cT - m.time < 0.2) { br.quick = true; const gx = m.goalX(this.t), D = hyp(gx - b.cx, b.cz); if (D < 7.5 && xgAt(m, p, b.cx, b.cz) > AI.shootAt && m.rng.chance(0.75 * this.sk.vision)) { this.shoot(p, br, 0.4, 1, gx); br.mode = 'hold'; br.lx = 1; } else br.lx = 0; }
     if (b.mode !== 'pass') br.quick = false; if (!has && b.mode === 'pass' && b.to === p.id && br.lx === 1) { c.shoot = true; }
     return c;
   }

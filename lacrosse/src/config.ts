@@ -73,21 +73,21 @@ export const SHOT = {
   sideRead: 0.012, underRead: 0.022, bounceRead: 0.034,
   quickV: 0.86, quickSigma: 0.014,
   diveRange: 5.2,
-  smother: 0.27, smotherR: 1.45,   // chance a tight defender gets a stick on the release
+  smother: 0.22, smotherR: 1.45,   // chance a tight defender gets a stick on the release
 };
 
 export const PASS = {
   release: 0.07, dur: 0.32,
-  vMin: 17, vMax: 27, lobV: 16.5,
-  sigma: 0.020, sigmaPressure: 0.022, sigmaRun: 0.013, sigmaSkill: 0.024,
+  vMin: 17, vMax: 27, lobV: 11,
+  sigma: 0.016, sigmaPressure: 0.022, sigmaRun: 0.011, sigmaSkill: 0.02,
   catchR: 1.3, catchH: 3.0, humanCatchBonus: 0.15,
-  catchBase: 0.985, catchPressure: 0.34, catchSkill: 0.05,
+  catchBase: 0.992, catchPressure: 0.25, catchSkill: 0.05,
   pickR: 1.0, pickRPole: 1.35, pickBase: 0.26, pickAct: 0.5, pickReact: 0.2,
 };
 
 export const CHECK = {
-  poke: { wind: 0.09, act: 0.12, rec: 0.30, base: 0.17, foul: 0.022, reach: 0.0, cost: 0.03 },
-  slap: { wind: 0.13, act: 0.14, rec: 0.46, base: 0.30, foul: 0.13, reach: -0.1, cost: 0.05 },
+  poke: { wind: 0.09, act: 0.12, rec: 0.30, base: 0.125, foul: 0.014, reach: 0.0, cost: 0.03 },
+  slap: { wind: 0.13, act: 0.14, rec: 0.46, base: 0.23, foul: 0.1, reach: -0.1, cost: 0.05 },
   lift: { wind: 0.08, act: 0.30, rec: 0.26, base: 0.10, foul: 0.05, reach: -0.25, cost: 0.03 },
   body: { wind: 0.10, act: 0.24, rec: 0.55, base: 0.36, foul: 0.05, reach: 0, cost: 0.12 },
   reachShort: 1.55, reachPole: 2.25, reachBody: 1.12,
@@ -102,12 +102,12 @@ export const CHECK = {
 export const GROUND = { reach: 1.05, base: 0.64, skill: 0.32, crowd: 0.1, timed: 0.2, retry: 0.26, maxSpeed: 17 };
 
 export const GOALIE = {
-  arc: 1.25, speed: 4.9, accel: 26,
-  react: 0.165, reactSkill: 0.06, reactJit: 0.05,
+  arc: 1.25, speed: 5.6, accel: 26,
+  react: 0.155, reactSkill: 0.065, reactJit: 0.05,
   stick: 5.0, stickSkill: 2.6,
   reach: 1.28,          // furthest the stick head gets from the chest
-  catchIn: 0.26, catchOut: 0.84, bodyIn: 0.24, bodyOut: 0.74,
-  holdMax: 3.6,
+  catchIn: 0.26, catchOut: 1.04, bodyIn: 0.3, bodyOut: 0.92,
+  holdMax: 3.6, heat: 0.5,          // a truly hard shot can beat even a good read
   screen: 0.06,
 };
 
@@ -138,7 +138,7 @@ export type WeatherId = 'clear' | 'overcast' | 'rain' | 'snow';
 export const AI = {
   thinkEvery: 6,        // ticks between plan updates
   minSpacing: 5.5,
-  shootAt: 0.34,        // xG needed to shoot with a full shot clock
+  shootAt: 0.38,        // xG needed to shoot with a full shot clock
   shootAtLate: 0.07,
   passMargin: 0.07,
 };

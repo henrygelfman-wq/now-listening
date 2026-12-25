@@ -60,7 +60,7 @@ export const TEAMS: TeamDef[] = [
 const DODGES: DodgeKind[] = ['split', 'roll', 'face', 'bull'];
 function makePerson(team: TeamDef, pos: Pos, idx: number, num: number, used: Set<string>, rng: RNG): Person {
   const base = pos === 'A' ? team.base.atk : pos === 'M' ? team.base.mid : pos === 'G' ? team.base.goal : pos === 'FO' ? team.base.fo : team.base.def;
-  const lvl = base + (idx === 0 ? 5 : idx === 1 ? 1 : idx >= 3 ? -6 : -3);
+  const lvl = 78 + (base - 78) * 1.6 + (idx === 0 ? 5 : idx === 1 ? 1 : idx >= 3 ? -6 : -3);
   const v = (d: number, spread = 5) => Math.round(clamp(lvl + d + rng.gauss() * spread, 38, 99));
   let name = '';
   do { name = rng.pick(FIRST) + ' ' + rng.pick(LAST); } while (used.has(name.split(' ')[1]));
@@ -97,4 +97,4 @@ for (const t of TEAMS) {
   add('A', 3); add('M', 6); add('D', 3); add('G', 1); add('LSM', 1); add('FO', 1);
 }
 export const teamById = (id: string) => TEAMS.find(t => t.id === id)!;
-export const teamOvr = (t: TeamDef) => Math.round((t.base.atk + t.base.mid + t.base.def + t.base.goal * 0.8 + t.base.fo * 0.3) / 4.1);
+export const teamOvr = (t: TeamDef) => Math.round(78 + ((t.base.atk + t.base.mid + t.base.def + t.base.goal * 0.8 + t.base.fo * 0.3) / 4.1 - 78) * 1.6);

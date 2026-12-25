@@ -37,6 +37,7 @@ export class Match {
   bench = new Map<string, number>();
   ai: [TeamAI, TeamAI]; ctrls: Ctrl[] = [];
   practice: boolean; shotLive = false; hornPending = false; lastPass: { from: number; to: number; t: number } | null = null;
+  lastShot: Ball['shot'] = null;
   winner: TeamIdx | -1 = -1; wantReset = false; dribbleT = 0;
 
   constructor(o: MatchOpts) {
@@ -466,7 +467,7 @@ export class Match {
     b.mode = 'shot'; b.holder = -1; b.t = 0; b.rolled = 0; b.lastTeam = p.team; b.lastP = p.id; b.from = p.id; b.to = -1;
     const g = this.goalie(1 - p.team), assist = this.lastPass && this.lastPass.to === p.id && this.time - this.lastPass.t < 5.5 ? this.lastPass.from : -1;
     b.shot = { by: p.id, team: p.team, x: p.x, z: p.z, speed: v, style: p.style, bounce, quick, dive, t: this.time, onGoal: false, touched: false, pipe: false, saved: false, xg: xgAt(this, p, p.x, p.z), dist: d, counted: false, assist };
-    this.st(p).sh++; this.tstats[p.team].sh++; this.shotLive = true;
+    this.lastShot = b.shot; this.st(p).sh++; this.tstats[p.team].sh++; this.shotLive = true;
     this.emit('shot', { p: p.id, team: p.team, v: v * 2.045, x: ox, y: y0, z: oz, s: dive ? 'dive' : quick ? 'quick' : bounce ? 'bounce' : ['over', 'side', 'under'][p.style] });
     if (this.live(g)) this.readShot(g, p, bounce, quick);
     void dv;
@@ -508,10 +509,10 @@ export class Match {
     const q = this.players[p.passTo], r = p.person.r, sx = Math.cos(p.face), sz = Math.sin(p.face);
     const ox = p.x + sx * 0.45 - sz * 0.3 * p.hand, oz = p.z + sz * 0.45 + sx * 0.3 * p.hand, y0 = 2.05;
     let tx = q.x, tz = q.z, T = 0, L: [number, number, number, number] = [0, 0, 0, 0]; const d0 = hyp(q.x - ox, q.z - oz);
-    const v = p.lob ? Math.max(PASS.lobV, Math.sqrt(PHYS.g * d0) * 1.12) : clamp(PASS.vMin + d0 * 0.42, PASS.vMin, PASS.vMax);
+    const v = p.lob ? Math.max(PASS.lobV, Math.sqrt(PHYS.g * d0) * 1.13) : clamp(PASS.vMin + d0 * 0.42, PASS.vMin, PASS.vMax);
     for (let i = 0; i < 4; i++) {
       const lead = clamp(T, 0, 1.3); tx = clamp(q.x + q.vx * lead * 0.92, -FIELD.halfL + 1, FIELD.halfL - 1); tz = clamp(q.z + q.vz * lead * 0.92, -FIELD.halfW + 1, FIELD.halfW - 1);
-      L = launch(ox, y0, oz, tx, 1.75, tz, v, p.lob); T = L[3];
+      L = launch(ox, y0, oz, tx, 1.75, tz, v); T = L[3];
     }
     const sp = hyp(p.vx, p.vz), s = PASS.sigma + PASS.sigmaSkill * (1 - n01(r.pass)) + PASS.sigmaPressure * Math.min(1.3, this.pressure(p)) + PASS.sigmaRun * clamp01(sp / 8) + this.wx.ballSlip * 0.3;
     const e = this.rng.gauss() * s * 0.8, c = Math.cos(e), n = Math.sin(e); [L[0], L[2]] = [L[0] * c - L[2] * n, L[0] * n + L[2] * c]; L[1] += this.rng.gauss() * s * v * 0.45;
@@ -730,7 +731,7 @@ export class Match {
       if (a0 > 0.05 && a1 <= 0.05) {
         const L = -(b.x - g.x) * fz + (b.z - g.z) * fx, Y = b.y, ds = hyp(L - k.l, Y - k.y), sp = hyp(b.vx, b.vz), q = n01(g.person.r.goalie);
         const inOut = (v: number, a: number, z: number) => 1 - smooth((v - a) / (z - a));
-        const stick = Y < 2.35 && this.rng.chance((0.9 + 0.07 * q) * inOut(ds, GOALIE.catchIn, GOALIE.catchOut)), body = Y < 1.95 && this.rng.chance((Y < 0.65 ? 0.6 : 0.88) * inOut(Math.abs(L), GOALIE.bodyIn, GOALIE.bodyOut));
+        const stick = Y < 2.35 && this.rng.chance((0.9 + 0.07 * q) * (1 - GOALIE.heat * clamp01((S.speed - 37) / 13)) * inOut(ds, GOALIE.catchIn, GOALIE.catchOut)), body = Y < 1.95 && this.rng.chance((Y < 0.65 ? 0.68 : 0.9) * inOut(Math.abs(L), GOALIE.bodyIn, GOALIE.bodyOut));
         if (stick || body) {
           S.saved = S.touched = true;
           const on = this.wouldScore(); if (on) { this.st(g).sv++; this.tstats[g.team].sv++; S.onGoal = true; this.countOn(S); }
