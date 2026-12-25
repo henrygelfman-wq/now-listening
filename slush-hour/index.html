@@ -13,6 +13,8 @@
 <meta name="format-detection" content="telephone=no" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash-p.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="./icons/splash-l.png" />
 <link rel="icon" type="image/png" href="./icons/icon-192.png" />
 </head>
 <body>
@@ -43,9 +45,10 @@
       <label>Snow<span class="seg" data-s="snow"><button data-v="0">Clear</button><button data-v="0.35">Flurries</button><button data-v="1">Heavy</button></span></label>
       <label>Sound<span class="seg" data-s="vol"><button data-v="0">Off</button><button data-v="0.8">On</button></span></label>
     </div><div class="acts"><button id="resetBtn">Back to start</button><button id="resume" class="go">Ride on</button></div></div></div>
-  <div id="title"><div class="tin"><h1>Slush<br/>Hour</h1><p>Stage 1 test street. One bike, one black puffer, no gritters.</p><button id="play" disabled><span id="load">Defrosting…</span></button><p id="hint"></p><p class="dim small">People: Microsoft Rocketbox (MIT). Everything else is original. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div></div>
+  <div id="title"><div class="tin"><h1>Slush<br/>Hour</h1><p>Stage 1 test street. One bike, one black puffer, no gritters.</p><button id="install">Install app</button><button id="play" disabled><span id="load">Defrosting…</span></button><p id="hint"></p><p class="dim small">People: Microsoft Rocketbox (MIT). Everything else is original. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div></div>
   <div id="a2hs" class="off"><p><b>Add to Home Screen for full screen.</b> Tap Share, then “Add to Home Screen”.</p><button id="a2x">Got it</button></div>
-  <div id="rotate"><div><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M50 20c6 6 6 18 0 24m0 0-1-7m1 7 7-2"/></svg><h2>Rotate your phone</h2><p>You can’t wheelie sideways.</p></div></div>
+  <div id="how" class="off"><div class="card"><h2>Get rid of the Safari bar</h2><ol><li>In Safari, tap the Share button. If you can’t see it, tap ••• first.</li><li>Scroll down and tap “Add to Home Screen”.</li><li>If there’s an “Open as Web App” switch, leave it on. Tap Add.</li><li>Open Slush Hour from its icon and turn your phone sideways.</li></ol><div class="acts"><button id="howx" class="go">Got it</button></div></div></div>
+  <div id="rotate"><div><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M50 20c6 6 6 18 0 24m0 0-1-7m1 7 7-2"/></svg><h2>Rotate your phone</h2><p>You can’t wheelie sideways.</p><p class="inst">Want it as an app? Add it now: tap Share (or ••• then Share), then “Add to Home Screen”.</p></div></div>
 </div>
 <script type="module" src="/src/main.ts"></script>
 </body>
