@@ -18,40 +18,57 @@ function paintTex(home: TeamDef): THREE.CanvasTexture {
   g.save(); g.translate(1536, 512); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; const t = home.mascot.toUpperCase(); let s = 420; g.font = `${s}px Graduate, serif`; const w = g.measureText(t).width; s *= Math.min(1, 980 / w); g.font = `${s}px Graduate, serif`; g.scale(1, Math.min(2.4, 620 / s)); g.fillText(t, 0, 8); g.restore();
   const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x;
 }
-export function makeField(home: TeamDef, turf: Turf): THREE.Mesh {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1 - turf.wet * 0.5, metalness: 0 }); const col = (h: string) => ({ value: new THREE.Color(h) });
+const TURF_GLSL = /* glsl */`
+uniform sampler2D uN, uP; uniform vec3 uA, uB, uO, uL, uT, uW; uniform vec4 uK; uniform vec3 uCam;
+float ln(float d, float w, float aa) { return 1. - smoothstep(w - aa, w + aa, abs(d)); }
+float seg(vec2 p, vec2 a, vec2 b, float w, float aa) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return 1. - smoothstep(w - aa, w + aa, length(p - a - d * t)); }
+float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+/** Colour of the turf at p. aa is the footprint of a pixel. rough comes back in w, grass cover in cover. */
+vec4 turf(vec2 p, float aa, out float cover) {
+  vec3 n1 = texture2D(uN, p / 47.).rgb, n2 = texture2D(uN, p / 9.3).rgb, n3 = texture2D(uN, p / 1.9).rgb, n4 = texture2D(uN, p / .43).rgb; cover = 1.;
+  float inF = 1. - smoothstep(0., .5, rbox(p, vec2(58., 35.5), 2.));
+  // Mown bands look lighter or darker depending on which way the blades lean from the viewer.
+  float sx = smoothstep(-.12, .12, sin(p.x * 3.14159 / 5.) / max(.12, aa * 1.6)) * 2. - 1., sz = smoothstep(-.12, .12, sin(p.y * 3.14159 / 5.) / max(.12, aa * 1.6)) * 2. - 1.; vec2 v = normalize(p - uCam.xz);
+  float lean = sx * (.55 + .45 * abs(v.y)) * .75 + sz * .3 * abs(v.x); vec3 g = mix(uA, uB, clamp(.5 + lean * .42 + (n1.r - .5) * .7, 0., 1.)); vec3 c = mix(uO * (.8 + .4 * n1.r), g, inF);
+  c = mix(c, c * vec3(1.2, 1.08, .72), smoothstep(.5, .78, n2.r) * .32); c *= .7 + .26 * n2.g + .22 * n3.b + .16 * n4.b;
+  float wr = max(1. - smoothstep(1.2, 5.2, length(vec2(abs(p.x) - 38.3, p.y * .8)) + n2.r * 3.4), 1. - smoothstep(.2, 3.2, length(p) + n2.r * 3.)); wr *= .55 + .6 * n3.g; c = mix(c, uW * (.6 + .6 * n3.b + .2 * n4.g), clamp(wr, 0., 1.) * .78 * step(uK.y, .5)); cover -= wr * .8;
+  if (uK.x > .5) { float t = rbox(p, vec2(74., 47.), 40.); float on = smoothstep(0., .1, t) * (1. - smoothstep(9., 9.1, t)); vec3 tc = uT * (.8 + .3 * n3.b + .16 * n4.b); float lane = 0.; for (int i = 0; i <= 6; i++) lane = max(lane, ln(t - .12 - float(i) * 1.46, .04, aa)); c = mix(c, mix(tc, vec3(.85), lane * .8), on); cover *= 1. - on; }
+  vec2 q = abs(p); float L = 0.; const float W = .06;
+  if (q.x < 57. && q.y < 36.) {
+    L = max(L, ln(max(q.x - 55., q.y - 30.), W, aa)); float ins = step(q.x, 55.) * step(q.y, 30.);
+    L = max(L, ins * ln(p.x, W, aa)); L = max(L, ins * ln(q.x - 20., W, aa)); L = max(L, step(q.x, 10.) * ln(q.y - 20., W, aa));
+    vec2 gp = vec2(q.x - 40., p.y); L = max(L, ln(length(gp) - 3., W, aa)); L = max(L, seg(gp, vec2(0., -1.), vec2(0., 1.), .05, aa));
+    L = max(L, seg(p, vec2(-.45, -.45), vec2(.45, .45), .055, aa)); L = max(L, seg(p, vec2(-.45, .45), vec2(.45, -.45), .055, aa));
+    L = max(L, seg(vec2(q.x, p.y), vec2(5., 30.), vec2(5., 33.4), W, aa)); L = max(L, seg(vec2(q.x, p.y), vec2(5., 33.4), vec2(27., 33.4), W, aa) * step(.5, fract(q.x)));
+    vec2 dx = p / 13. + .5; float chalk = .78 + .2 * n3.b - .18 * n4.g;
+    if (dx.x > 0. && dx.x < 1. && dx.y > 0. && dx.y < 1.) { vec4 t = texture2D(uP, vec2((1. - dx.x) * .5, dx.y)); c = mix(c, t.rgb * (.78 + .24 * n3.b), t.a * chalk * (1. - uK.y * .5)); }
+    vec2 e = vec2((q.x - 45.2) / 7.4, .5 + sign(p.x) * p.y / 26.); if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1. && q.x > 43.) { vec4 t = texture2D(uP, vec2(.9925 - e.x * .49, e.y)); c = mix(c, uL * (.8 + .2 * n3.b), t.a * chalk * .7); }
+    if (uK.y > .01) { L *= 1.1; }
+  }
+  if (uK.y > .01) { float sn = smoothstep(.62 - uK.y * .5, .74 - uK.y * .5, n1.r * .55 + n2.r * .4 + (1. - inF) * .5 - n3.b * .1); vec3 sc = vec3(.84, .88, .95) * (.8 + .2 * n2.g + .14 * n3.b); float cl = clamp(L * 1.2, 0., 1.); c = mix(c, sc, sn * (1. - cl * .9) * .95); cover *= 1. - sn * .75; }
+  c = mix(c, uL * (.72 + .24 * n3.b + .06 * n4.b), clamp(L, 0., 1.) * (.94 - .3 * n2.r)); c *= 1. - .24 * uK.z; return vec4(c, 1. - uK.z * (.35 + .4 * smoothstep(.45, .7, n1.r)));
+}`;
+export interface Field { mesh: THREE.Mesh; blades: THREE.Mesh | null; update(t: number, cam: THREE.Vector3, look: THREE.Vector3): void }
+export function makeField(home: TeamDef, turf: Turf, blades = 0): Field {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.5 }); const col = (h: string) => ({ value: new THREE.Color(h) }), cam = { value: new THREE.Vector3(0, 10, -30) };
+  const U = { uN: { value: noise() }, uP: { value: paintTex(home) }, uA: col(turf.a), uB: col(turf.b), uO: col(turf.out), uL: col(turf.line), uT: col(turf.track ?? '#000'), uW: col(turf.wear), uK: { value: new THREE.Vector4(turf.track ? 1 : 0, turf.snow, turf.wet, 0) }, uCam: cam };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uN: { value: noise() }, uP: { value: paintTex(home) }, uA: col(turf.a), uB: col(turf.b), uO: col(turf.out), uL: col(turf.line), uT: col(turf.track ?? '#000'), uW: col(turf.wear), uK: { value: new THREE.Vector4(turf.track ? 1 : 0, turf.snow, turf.wet, 0) } });
-    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() { vW = (modelMatrix * vec4(position, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vW; uniform sampler2D uN, uP; uniform vec3 uA, uB, uO, uL, uT, uW; uniform vec4 uK;
-      float gRough; float ln(float d, float w, float aa) { return 1. - smoothstep(w - aa, w + aa, abs(d)); }
-      float seg(vec2 p, vec2 a, vec2 b, float w, float aa) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return 1. - smoothstep(w - aa, w + aa, length(p - a - d * t)); }
-      float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-      void main() {`).replace('#include <color_fragment>', `
-      vec2 p = vW.xz; float aa = max(length(fwidth(p)) * .7, .012); vec3 n1 = texture2D(uN, p / 47.).rgb, n2 = texture2D(uN, p / 9.3).rgb, n3 = texture2D(uN, p / 1.9).rgb;
-      float inF = 1. - smoothstep(0., .5, rbox(p, vec2(58., 35.5), 2.));
-      float st = smoothstep(-.12, .12, sin(p.x * 3.14159 / 5.) / max(.15, fwidth(p.x) * 2.)); float cross_ = smoothstep(-.12, .12, sin(p.y * 3.14159 / 5.) / .3);
-      vec3 g = mix(uA, uB, clamp(st * .8 + cross_ * .2 + (n1.r - .5) * .7, 0., 1.)); vec3 c = mix(uO * (.82 + .4 * n1.r), g, inF);
-      c *= .8 + .24 * n2.g + .2 * n3.b;
-      float wr = max(1. - smoothstep(1.5, 5.5, length(vec2(abs(p.x) - 38.5, p.y * .8)) + n2.r * 3.2), 1. - smoothstep(.3, 3.4, length(p) + n2.r * 3.)); c = mix(c, uW * (.75 + .5 * n3.b), wr * .62 * step(uK.y, .5));
-      if (uK.x > .5) { float t = rbox(p, vec2(74., 47.), 40.); float on = smoothstep(0., .1, t) * (1. - smoothstep(9., 9.1, t)); vec3 tc = uT * (.86 + .28 * n3.b); float lane = 0.; for (int i = 0; i <= 6; i++) lane = max(lane, ln(t - .12 - float(i) * 1.46, .05, aa)); c = mix(c, mix(tc, vec3(.85), lane * .8), on); }
-      vec2 q = abs(p); float L = 0.; const float W = .07;
-      if (q.x < 57. && q.y < 36.) {
-        L = max(L, ln(max(q.x - 55., q.y - 30.), W, aa)); float ins = step(q.x, 55.) * step(q.y, 30.);
-        L = max(L, ins * ln(p.x, W, aa)); L = max(L, ins * ln(q.x - 20., W, aa)); L = max(L, step(q.x, 10.) * ln(q.y - 20., W, aa));
-        L = max(L, seg(vec2(q.x, p.y), vec2(20., -20.), vec2(55., -20.), .03, aa) * .0);
-        vec2 gp = vec2(q.x - 40., p.y); L = max(L, ln(length(gp) - 3., W, aa)); L = max(L, seg(gp, vec2(0., -1.), vec2(0., 1.), .05, aa));
-        L = max(L, seg(p, vec2(-.45, -.45), vec2(.45, .45), .06, aa)); L = max(L, seg(p, vec2(-.45, .45), vec2(.45, -.45), .06, aa));
-        L = max(L, seg(vec2(q.x, p.y), vec2(5., 30.), vec2(5., 33.4), W, aa)); L = max(L, seg(vec2(q.x, p.y), vec2(5., 33.4), vec2(27., 33.4), W, aa) * step(.5, fract(q.x)));
-        vec2 dx = p / 13. + .5; float on = 0.;
-        if (dx.x > 0. && dx.x < 1. && dx.y > 0. && dx.y < 1.) { vec4 t = texture2D(uP, vec2((1. - dx.x) * .5, dx.y)); on = t.a * (.62 + .3 * n3.b); c = mix(c, t.rgb * .92, on * (1. - uK.y * .5)); }
-        vec2 e = vec2((q.x - 45.2) / 7.4, sign(p.x) * p.y / 26. + .5); if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1. && q.x > 43.) { vec4 t = texture2D(uP, vec2(.5 + (sign(p.x) > 0. ? e.x : e.x) * .5 * .98 + .005, e.y)); c = mix(c, uL * .95, t.a * (.42 + .3 * n3.b)); }
-      }
-      if (uK.y > .01) { float sn = smoothstep(.62 - uK.y * .5, .74 - uK.y * .5, n1.r * .55 + n2.r * .4 + (1. - inF) * .5 - n3.b * .1); vec3 sc = vec3(.86, .9, .97) * (.84 + .2 * n2.g + .1 * n3.b); float clear_ = clamp(L * 1.2, 0., 1.); c = mix(c, sc, sn * (1. - clear_ * .9) * .94); }
-      c = mix(c, uL * (.8 + .22 * n3.b), clamp(L, 0., 1.) * (.9 - .22 * n2.r)); c *= 1. - .22 * uK.z;
-      gRough = 1. - uK.z * (.35 + .4 * smoothstep(.45, .7, n1.r)); diffuseColor.rgb = c;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;');
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() { vW = (modelMatrix * vec4(position, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vW; ${TURF_GLSL}\nvoid main() {`).replace('#include <color_fragment>', 'vec2 p = vW.xz; float aa = max(length(fwidth(p)) * .7, .012), cover; vec4 tf = turf(p, aa, cover); diffuseColor.rgb = tf.rgb;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tf.a;')
+      .replace('#include <normal_fragment_maps>', '{ float e = 1. - smoothstep(.02, .1, aa); vec3 a = texture2D(uN, p / 1.1).rgb - .5, b = texture2D(uN, p / .31).rgb - .5; vec2 d = (a.gb * .35 + b.bg * .5) * e + (texture2D(uN, p / 7.).gb - .5) * .14; normal = normalize(normal + mat3(viewMatrix) * vec3(d.x, 0., d.y)); }');
   };
-  const M = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), m); M.rotation.x = -Math.PI / 2; M.receiveShadow = true; return M;
+  const M = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), m); M.rotation.x = -Math.PI / 2; M.receiveShadow = true; let B: THREE.Mesh | null = null; const look = { value: new THREE.Vector3() }, time = { value: 0 };
+  if (blades) {
+    const g = new THREE.InstancedBufferGeometry(), R = 26; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.55, 0.55, 0, 0.55, 0.55, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 4]); const S = new Float32Array(blades * 4); for (let i = 0; i < blades; i++) S.set([Math.random() * R, Math.random() * R, Math.random(), Math.random()], i * 4); g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.instanceCount = blades;
+    const bm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); bm.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U, { uLook: look, uTime: time }); s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 aS; varying vec3 vG; uniform vec3 uLook; uniform float uTime; ${TURF_GLSL}\nvoid main() {`).replace('#include <begin_vertex>', `
+        const float R = ${R.toFixed(1)}; vec2 w = mod(aS.xy - uLook.xz, R) - R * .5 + uLook.xz; float cover; vec4 tf = turf(w, .02, cover); float dl = distance(vec3(w.x, 0., w.y), uCam), k = (1. - smoothstep(9., 15., dl)) * (1. - smoothstep(R * .36, R * .5, length(w - uLook.xz))) * step(.12, cover);
+        float h = (.034 + .03 * aS.z) * k * clamp(cover + .15, 0., 1.), a = aS.w * 6.283, wd = (.0032 + .0022 * aS.z) * (1. + dl * .16); vec2 dr = vec2(cos(a), sin(a)); float sway = sin(uTime * 1.7 + w.x * .6 + w.y * .4) * .35 + sin(uTime * 4.1 + w.x * 2.) * .12; float t = position.y;
+        vec2 bend = (dr.yx * vec2(1., -1.) * (.35 + .5 * aS.z) + vec2(sway, sway * .4)) * h * t * t; vec3 transformed = vec3(w.x + dr.x * position.x * wd * step(.001, k) + bend.x, h * t, w.y + dr.y * position.x * wd * step(.001, k) + bend.y); vG = tf.rgb * mix(.62, 1.38, t) * (.86 + .3 * aS.z);`);
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vG;\nvoid main() {').replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;'); };
+    B = new THREE.Mesh(g, bm); B.frustumCulled = false; B.receiveShadow = true;
+  }
+  return { mesh: M, blades: B, update(t, c, l) { time.value = t; cam.value.copy(c); look.value.copy(l); if (B) B.visible = c.y < 9; } };
 }
 
 /** A goal: painted pipe, ground frame and a cord net that ripples and bulges. */

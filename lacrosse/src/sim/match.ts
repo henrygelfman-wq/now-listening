@@ -228,8 +228,9 @@ export class Match {
     }
     const def = b.holder >= 0 && this.players[b.holder].team !== p.team ? this.players[b.holder] : null;
     if (def && (o.guard || dist(p, def) < 3.4)) o.face = heading(def.x - p.x, def.z - p.z);
-    if (has && o.act === 'pass') o.target = I.slot >= 0 ? this.bySlot(p.team, I.slot).id : this.aimTarget(p, I.aim ?? (moving ? heading(I.mx, I.mz) : p.face));
-    if (!has && (o.act === 'pass')) o.target = I.slot >= 0 ? this.bySlot(p.team, I.slot).id : this.aimTarget(p, I.aim ?? (moving ? heading(I.mx, I.mz) : p.face));
+    if (has && o.act === 'pass') o.target = I.slot >= 0 && I.slot < 10 ? this.bySlot(p.team, I.slot).id : this.aimTarget(p, I.aim ?? (moving ? heading(I.mx, I.mz) : p.face));
+    if (!has && (o.act === 'pass')) o.target = I.slot >= 0 && I.slot < 10 ? this.bySlot(p.team, I.slot).id : this.aimTarget(p, I.aim ?? (moving ? heading(I.mx, I.mz) : p.face));
+    if (has && o.act === 'dodge' && I.slot >= 1000) o.target = I.slot;
     if (o.target === p.id) o.target = -1;
     if (c.assist && !has && this.poss >= 0) {
       // Stop at midfield instead of handing over a cheap offside.
@@ -386,13 +387,13 @@ export class Match {
     const m = hyp(c.mx, c.mz), f = p.face; let rel = m > 0.2 ? wrap(heading(c.mx, c.mz) - f) : 0;
     const speed = hyp(p.vx, p.vz);
     let kind: DodgeKind = Math.abs(rel) > 2.2 ? 'roll' : Math.abs(rel) > 0.6 ? 'split' : c.sprint && speed > 4 ? 'bull' : 'face';
-    if (c.target >= 1000) kind = (['split', 'roll', 'face', 'bull'] as DodgeKind[])[c.target - 1000];
+    const code = c.target >= 1000 ? c.target - 1000 : -1; if (code >= 0) kind = (['split', 'roll', 'face', 'bull'] as DodgeKind[])[code % 10];
     const D = DODGE[kind];
     if (p.stamina < D.cost * 0.6) return;
     p.stamina = Math.max(0, p.stamina - D.cost);
     // Which way to go: the stick decides, else away from the nearest defender.
     const [o, od] = this.nearestOpp(p);
-    let side = Math.abs(rel) > 0.3 && Math.abs(rel) < 2.9 ? Math.sign(rel) : o ? -Math.sign(wrap(heading(o.x - p.x, o.z - p.z) - f)) || p.hand : p.hand;
+    let side = Math.abs(rel) > 0.3 && Math.abs(rel) < 2.9 ? Math.sign(rel) : o ? -Math.sign(wrap(heading(o.x - p.x, o.z - p.z) - f)) || p.hand : p.hand; if (code >= 10) side = code >= 20 ? -1 : 1;
     let base = f;
     if (kind === 'roll') base = m > 0.2 && Math.abs(rel) > 2.2 ? f + side * 0.35 : f;
     else if (kind === 'split' && m > 0.2) base = f + clamp(rel, -0.55, 0.55);

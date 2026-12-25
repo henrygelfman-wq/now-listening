@@ -41,7 +41,7 @@ export function bodyGeo(lod: number, staff: boolean) { const k = lod + (staff ? 
 
 export class Figures {
   data: Float32Array; tex: THREE.DataTexture; group = new THREE.Group(); mats: BodyMat; anims: Animator[] = []; max: number; n = 0;
-  private sets: { mesh: THREE.Mesh; ids: THREE.InstancedBufferAttribute; geo: THREE.InstancedBufferGeometry; tris: number }[] = []; private staff: boolean[] = []; private hid: boolean[] = []; private X: Float32Array; private Z: Float32Array; private sway: { x: number; z: number; vx: number; vz: number; lx: number; lz: number }[] = []; private crest: THREE.CanvasTexture; private names: THREE.CanvasTexture; private t = 0; lodBias = 1; shadowLod: number; tris = 0;
+  private sets: { mesh: THREE.Mesh; ids: THREE.InstancedBufferAttribute; geo: THREE.InstancedBufferGeometry; tris: number }[] = []; private staff: boolean[] = []; private hid: boolean[] = []; X: Float32Array; Z: Float32Array; private sway: { x: number; z: number; vx: number; vz: number; lx: number; lz: number }[] = []; private crest: THREE.CanvasTexture; private names: THREE.CanvasTexture; private t = 0; lodBias = 1; shadowLod: number; tris = 0;
   /** best: finest level allowed (0 close-up, 1 normal, 2 economy). */
   constructor(max: number, home: TeamDef, away: TeamDef, public best = 0) {
     this.max = max; this.data = new Float32Array(TEX_W * max * 4); this.tex = new THREE.DataTexture(this.data, TEX_W, max, THREE.RGBAFormat, THREE.FloatType); this.X = new Float32Array(max); this.Z = new Float32Array(max);
