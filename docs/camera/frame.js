@@ -1,11 +1,11 @@
 // Puts a frame or a caption border round a finished shot, and the screen for choosing one.
 const mk = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
-const FONT = '-apple-system,system-ui,"Segoe UI",Roboto,sans-serif', HAND = 'Noteworthy,"Bradley Hand","Segoe Print",cursive';
+const FONT = '-apple-system,system-ui,"Segoe UI",Roboto,sans-serif', SERIF = '"New York",ui-serif,"Iowan Old Style",Georgia,serif', HAND = 'Noteworthy,"Bradley Hand","Segoe Print",cursive';
 const WOOD = { // light tone, dark tone, grain, wall
   Oak: ['#d9b27c', '#c0935a', '#8a5f30', '#e8e6e1'], Walnut: ['#7a5239', '#573723', '#2f1b10', '#b8543f'],
   Black: ['#34353a', '#17181a', '', '#8a8d91'], White: ['#ffffff', '#e4e4e0', '', '#3b5674'], Brass: ['#efd48a', '#b08a3a', '', '#26282c'],
 };
-export const STYLES = ['Strip', 'Dark strip', 'Border', 'Instant', 'Glow', ...Object.keys(WOOD)];
+export const STYLES = ['Gallery', 'Strip', 'Dark strip', 'Border', 'Instant', 'Glow', ...Object.keys(WOOD)];
 
 function text(g, s, x, y, size, max, { color = '#17181b', weight = 400, align = 'left', font = FONT } = {}) {
   if (!s) return; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${weight} ${size}px ${font}`;
@@ -32,6 +32,12 @@ export function render(pic, style, info) {
   const w = pic.width, h = pic.height, u = Math.min(w, h) / 100, { phone, details, note } = info, any = phone || details || note;
   const make = (l, t, r, b) => { const c = mk(w + (l + r) * u, h + (t + b) * u), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g, l * u, t * u]; };
   const lines = [[note, 4.4, 600], [phone, 3.7, note ? 400 : 600], [details, 3.2, 400]], tall = lines.reduce((a, r) => a + (r[0] ? r[1] * 1.25 : 0), 0);
+  if (style === 'Gallery') { // a print on a white wall, with a small caption
+    const rows = [note, phone, details].filter(Boolean).length, side = 17, [c, g, x, y] = make(side, 26, side, rows ? 24 + rows * 6 : 26), cx = c.width / 2; g.fillStyle = '#fcfcfb'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, x, y); let ty = y + h + 9 * u; const ink = '#17181b';
+    if (phone) { const size = 4.5 * u, a = 'Shot on ', f = q => `${q} ${size}px ${SERIF}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = ink; g.font = f(400); const wa = g.measureText(a).width; g.font = f(700); const wb = Math.min(g.measureText(phone).width, w - wa); g.fillText(phone, cx - (wa + wb) / 2 + wa, ty, wb); g.font = f(400); g.fillText(a, cx - (wa + wb) / 2, ty); ty += 6.6 * u; }
+    if (details) { text(g, details, cx, ty, 3.8 * u, w, { color: '#3c3f44', align: 'center', font: SERIF }); ty += 6.6 * u; }
+    if (note) text(g, note, cx, ty, 3.8 * u, w, { color: '#6a6d73', align: 'center', font: SERIF }); return c;
+  }
   if (style.endsWith('trip')) {
     const dark = style[0] === 'D', ink = dark ? '#f6f6f4' : '#17181b', soft = dark ? '#a7abb0' : '#6a6d73', band = any ? 15 : 5, [c, g] = make(0, 0, 0, band);
     g.fillStyle = dark ? '#111214' : '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0);
@@ -68,18 +74,18 @@ const D = document.createElement('dialog'); D.id = 'framer'; D.setAttribute('ari
 D.innerHTML = `<header><button id="fback">Back</button><button id="fsave" class="go">Save framed</button></header>
 <div id="fview"><canvas id="fcv" role="img" aria-label="Preview of the framed shot"></canvas></div>
 <div id="fstyles"></div>
-<div id="fshow"><button data-k="phone">Phone</button><button data-k="date">Date</button><button data-k="time">Time</button><button data-k="zoom">Zoom</button></div>
+<div id="fshow"><button data-k="phone">Phone</button><button data-k="date">Date</button><button data-k="time">Time</button><button data-k="zoom">Settings</button></div>
 <div id="ftext"><label for="fphone">Phone</label><input id="fphone" maxlength="40" autocomplete="off" placeholder="iPhone 16 Pro">
 <label for="fnote">Note</label><input id="fnote" maxlength="60" autocomplete="off" placeholder="Add a title or place"></div><p id="fmsg" role="status"></p>`;
 document.body.append(D);
 const $ = id => document.getElementById(id), device = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : '';
-let shot, big, mid, tiny, style = STYLES.includes(mem('style')) ? mem('style') : 'Strip', file = null, timer, turn = 0, send;
-const on = { phone: true, date: true, time: false, zoom: false }; try { Object.assign(on, JSON.parse(mem('show') || '{}')); } catch { }
+let shot, big, mid, tiny, style = STYLES.includes(mem('style')) ? mem('style') : 'Gallery', file = null, timer, turn = 0, send;
+const on = { phone: true, date: true, time: false, zoom: true }; try { Object.assign(on, JSON.parse(mem('show') || '{}')); } catch { }
 $('fphone').value = mem('phone') ?? device;
 if (!mem('phone') && !device) navigator.userAgentData?.getHighEntropyValues?.(['model']).then(m => { if (m.model && !$('fphone').value) { $('fphone').value = m.model; if (D.open) draw(); } }).catch(() => { });
 const info = () => {
   const d = new Date(shot.id), f = o => d.toLocaleString(undefined, o);
-  return { phone: on.phone ? $('fphone').value.trim() : '', note: $('fnote').value.trim(), details: [on.date && f({ day: 'numeric', month: 'short', year: 'numeric' }), on.time && f({ hour: 'numeric', minute: '2-digit' }), on.zoom && shot.z && shot.z.toFixed(1) + '× zoom'].filter(Boolean).join('  ·  ') };
+  return { phone: on.phone ? $('fphone').value.trim() : '', note: $('fnote').value.trim(), details: [on.zoom && shot.exp && shot.exp.toFixed(1) + ' s', on.zoom && shot.z && shot.z.toFixed(1) + '×', on.date && f({ day: 'numeric', month: 'short', year: 'numeric' }), on.time && f({ hour: 'numeric', minute: '2-digit' })].filter(Boolean).join('  ·  ') };
 };
 const scaled = (s, max) => { const w = s.naturalWidth || s.width, h = s.naturalHeight || s.height, k = Math.min(1, max / Math.max(w, h)), c = mk(w * k, h * k), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); return c; };
 function put(to, from) { to.width = from.width; to.height = from.height; to.getContext('2d').drawImage(from, 0, 0); }
