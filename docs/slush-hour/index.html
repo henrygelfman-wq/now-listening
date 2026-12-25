@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<title>Slush Hour</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content" />
+<meta name="description" content="Wheelies, bad weather and worse decisions." />
+<meta name="theme-color" content="#0b1017" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Slush Hour" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icons/icon-180.png" />
+<link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <script type="module" crossorigin src="./assets/index-CQxBOhnu.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CBFweO_k.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="hud" class="off">
+    <div id="pad"></div>
+    <div id="ring"><i class="ch l"></i><div id="nub"></div><i class="ch r"></i></div>
+    <div id="top"><button id="menuBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div id="best"></div></div>
+    <div id="score"><div id="pts"></div><div id="sub"></div></div>
+    <div id="toast"></div>
+    <div id="meter"><svg viewBox="0 0 120 200" aria-hidden="true"><path id="mBack" d=""/><path id="mSweet" d=""/><path id="mDanger" d=""/><g id="mNeedle"><path d="M0 0 L-14 -6 L-14 6 Z"/></g><text id="mTxt" x="58" y="112">0°</text></svg></div>
+    <div id="speed"><b id="kmh">0</b><span>km/h</span><div id="surf"></div></div>
+    <div id="btns">
+      <button data-k="kick" class="b kick"><svg viewBox="0 0 24 24"><path d="M5 3h5l1 8 9 3.5c1.3.5 2 1.5 2 3V20H11c-4 0-6-2-6-6z"/></svg><span id="kickLbl">KICK</span></button>
+      <button data-k="use" class="b use"><svg viewBox="0 0 24 24"><path d="M12 3v11M7 9l5 5 5-5M4 20h16"/></svg><span id="useLbl">GET OFF</span></button>
+      <button data-k="pull" class="b pull"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="17.5" r="3.5"/><circle cx="17" cy="7" r="3.5"/><path d="M6.5 17.5 17 7M9 10l4-1"/></svg><span id="pullLbl">WHEELIE</span></button>
+      <button data-k="brake" class="b brake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M18 6c2 3 2 8 0 11"/></svg><span id="brakeLbl">BRAKE</span></button>
+      <button data-k="throttle" class="b throttle"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg><span id="thrLbl">GO</span></button>
+    </div>
+  </div>
+  <div id="menu" class="off"><div class="card"><h2>Paused</h2><p class="dim" id="tipline"></p>
+    <div class="rows">
+      <label>Wheelie help<span class="seg" data-s="assist"><button data-v="1.7">Easy</button><button data-v="1">Normal</button><button data-v="0.4">Raw</button></span></label>
+      <label>Steering<span class="seg" data-s="tilt"><button data-v="0">Thumb</button><button data-v="1">Tilt</button></span></label>
+      <label>Graphics<span class="seg" data-s="gfx"><button data-v="0">Low</button><button data-v="1">Medium</button><button data-v="2">High</button></span></label>
+      <label>Time<span class="seg" data-s="time"><button data-v="10.5">Day</button><button data-v="15.3">Dusk</button><button data-v="20">Night</button></span></label>
+      <label>Snow<span class="seg" data-s="snow"><button data-v="0">Clear</button><button data-v="0.35">Flurries</button><button data-v="1">Heavy</button></span></label>
+      <label>Sound<span class="seg" data-s="vol"><button data-v="0">Off</button><button data-v="0.8">On</button></span></label>
+    </div><div class="acts"><button id="resetBtn">Back to start</button><button id="resume" class="go">Ride on</button></div></div></div>
+  <div id="title"><div class="tin"><h1>Slush<br/>Hour</h1><p>Stage 1 test street. One bike, one black puffer, no gritters.</p><button id="play" disabled><span id="load">Defrosting…</span></button><p id="hint"></p><p class="dim small">People: Microsoft Rocketbox (MIT). Everything else is original. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div></div>
+  <div id="a2hs" class="off"><p><b>Add to Home Screen for full screen.</b> Tap Share, then “Add to Home Screen”.</p><button id="a2x">Got it</button></div>
+  <div id="rotate"><div><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M50 20c6 6 6 18 0 24m0 0-1-7m1 7 7-2"/></svg><h2>Rotate your phone</h2><p>You can’t wheelie sideways.</p></div></div>
+</div>
+</body>
+</html>
