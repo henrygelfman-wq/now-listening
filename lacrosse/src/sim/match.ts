@@ -220,7 +220,11 @@ export class Match {
     if (this.flow === 'dead' || (b.mode === 'pass' && b.to === p.id)) {
       const a = this.ai[c.team].drive(p);
       if (!moving || this.flow === 'dead') { o.mx = a.mx; o.mz = a.mz; o.sprint = a.sprint; }
-      else { o.mx = o.mx * 0.6 + a.mx * 0.4; o.mz = o.mz * 0.6 + a.mz * 0.4; }
+      else {
+        // A stick still held from before the pass must not run the receiver off it: the less time to spare, the less it counts.
+        const need = dist(p, { x: b.cx, z: b.cz }) / Math.max(0.12, b.cT - this.time), k = b.t < 0.3 ? 0 : 0.55 * clamp01(1 - (need - 1) / 4);
+        o.mx = o.mx * k + a.mx * (1 - k); o.mz = o.mz * k + a.mz * (1 - k); if (a.sprint && k < 0.3) o.sprint = true;
+      }
     } else if (b.mode === 'loose' && this.flow === 'play') {
       const d = dist(p, b);
       if (moving && d < 3.2 && (b.x - p.x) * I.mx + (b.z - p.z) * I.mz > 0) { const k = 0.55; o.mx = o.mx * (1 - k) + ((b.x + b.vx * 0.1 - p.x) / d) * k; o.mz = o.mz * (1 - k) + ((b.z + b.vz * 0.1 - p.z) / d) * k; }
