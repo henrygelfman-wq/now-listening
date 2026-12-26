@@ -31,6 +31,7 @@ vec4 turf(vec2 p, float aa, out float cover) {
   float sx = smoothstep(-.12, .12, sin(p.x * 3.14159 / 5.) / max(.12, aa * 1.6)) * 2. - 1., sz = smoothstep(-.12, .12, sin(p.y * 3.14159 / 5.) / max(.12, aa * 1.6)) * 2. - 1.; vec2 v = normalize(p - uCam.xz);
   float lean = sx * (.55 + .45 * abs(v.y)) * .75 + sz * .3 * abs(v.x); vec3 g = mix(uA, uB, clamp(.5 + lean * .42 + (n1.r - .5) * .7, 0., 1.)); vec3 c = mix(uO * (.8 + .4 * n1.r), g, inF);
   c = mix(c, c * vec3(1.2, 1.08, .72), smoothstep(.5, .78, n2.r) * .32); vec3 n5 = texture2D(uN, p / vec2(3.7, 5.1) + n2.rg * .1).rgb; c *= .5 + .2 * n2.g + .3 * n3.b + .24 * n4.b + .36 * n5.b; c = mix(c, c * vec3(.86, .97, 1.04), smoothstep(.45, .7, n5.g) * .5);
+  c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .74) * vec3(.82, .70, .56);
   float wr = max(1. - smoothstep(1.2, 5.2, length(vec2(abs(p.x) - 38.3, p.y * .8)) + n2.r * 3.4), 1. - smoothstep(.2, 3.2, length(p) + n2.r * 3.)); wr *= .75 + .7 * n3.g; c = mix(c, uW * (.6 + .6 * n3.b + .2 * n4.g), clamp(wr, 0., 1.) * .78 * step(uK.y, .5)); cover -= wr * .8;
   if (uK.x > .5) { float t = rbox(p, vec2(74., 47.), 40.); float on = smoothstep(0., .1, t) * (1. - smoothstep(9., 9.1, t)); vec3 tc = uT * (.8 + .3 * n3.b + .16 * n4.b); float lane = 0.; for (int i = 0; i <= 6; i++) lane = max(lane, ln(t - .12 - float(i) * 1.46, .04, aa)); c = mix(c, mix(tc, vec3(.85), lane * .8), on); cover *= 1. - on; }
   vec2 q = abs(p); float L = 0.; const float W = .06;
@@ -50,7 +51,7 @@ vec4 turf(vec2 p, float aa, out float cover) {
 }`;
 export interface Field { mesh: THREE.Mesh; blades: THREE.Mesh | null; update(t: number, cam: THREE.Vector3, look: THREE.Vector3): void }
 export function makeField(home: TeamDef, turf: Turf, blades = 0): Field {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.5 }); const col = (h: string) => ({ value: new THREE.Color(h) }), cam = { value: new THREE.Vector3(0, 10, -30) };
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.6 }); const col = (h: string) => ({ value: new THREE.Color(h) }), cam = { value: new THREE.Vector3(0, 10, -30) };
   const U = { uN: { value: noise() }, uP: { value: paintTex(home) }, uA: col(turf.a), uB: col(turf.b), uO: col(turf.out), uL: col(turf.line), uT: col(turf.track ?? '#000'), uW: col(turf.wear), uK: { value: new THREE.Vector4(turf.track ? 1 : 0, turf.snow, turf.wet, 0) }, uCam: cam };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() { vW = (modelMatrix * vec4(position, 1.)).xyz;');
@@ -63,8 +64,8 @@ export function makeField(home: TeamDef, turf: Turf, blades = 0): Field {
     const bm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); bm.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, { uLook: look, uTime: time }); s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 aS; varying vec3 vG; uniform vec3 uLook; uniform float uTime; ${TURF_GLSL}\nvoid main() {`).replace('#include <begin_vertex>', `
         const float R = ${R.toFixed(1)}; vec2 w = mod(aS.xy - uLook.xz, R) - R * .5 + uLook.xz; float cover; vec4 tf = turf(w, .02, cover); float dl = distance(vec3(w.x, 0., w.y), uCam), k = (1. - smoothstep(9., 15., dl)) * (1. - smoothstep(R * .36, R * .5, length(w - uLook.xz))) * step(.12, cover);
-        float h = (.034 + .03 * aS.z) * k * clamp(cover + .15, 0., 1.), a = aS.w * 6.283, wd = (.0032 + .0022 * aS.z) * (1. + dl * .16); vec2 dr = vec2(cos(a), sin(a)); float sway = sin(uTime * 1.7 + w.x * .6 + w.y * .4) * .35 + sin(uTime * 4.1 + w.x * 2.) * .12; float t = position.y;
-        vec2 bend = (dr.yx * vec2(1., -1.) * (.35 + .5 * aS.z) + vec2(sway, sway * .4)) * h * t * t; vec3 transformed = vec3(w.x + dr.x * position.x * wd * step(.001, k) + bend.x, h * t, w.y + dr.y * position.x * wd * step(.001, k) + bend.y); vG = tf.rgb * mix(.62, 1.38, t) * (.86 + .3 * aS.z);`);
+        float h = (.028 + .030 * aS.z * aS.z) * k * clamp(cover + .15, 0., 1.), a = aS.w * 6.283, wd = (.0024 + .0018 * aS.z) * (1. + dl * .16); vec2 dr = vec2(cos(a), sin(a)); float sway = sin(uTime * 1.7 + w.x * .6 + w.y * .4) * .35 + sin(uTime * 4.1 + w.x * 2.) * .12; float t = position.y;
+        vec2 bend = (dr.yx * vec2(1., -1.) * (.35 + .5 * aS.z) + vec2(sway, sway * .4)) * h * t * t; vec3 transformed = vec3(w.x + dr.x * position.x * wd * step(.001, k) + bend.x, h * t, w.y + dr.y * position.x * wd * step(.001, k) + bend.y); vG = tf.rgb * mix(.66, 1.22, t) * (.8 + .4 * aS.z);`);
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vG;\nvoid main() {').replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
     B = new THREE.Mesh(g, bm); B.frustumCulled = false; B.receiveShadow = true;
   }
