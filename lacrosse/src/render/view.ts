@@ -1,7 +1,7 @@
 // Follows a Match and puts it on the Stage: bodies, ball, officials, sidelines, cameras and replays.
 import * as THREE from 'three';
 import { DT, FIELD, type WeatherId } from '../config';
-import { RNG, angLerp, clamp, clamp01, damp, heading, hyp, lerp, smooth, wrap } from '../core/math';
+import { angLerp, clamp, clamp01, damp, heading, hyp, lerp, smooth, wrap } from '../core/math';
 import type { Person } from '../data/teams';
 import type { Match } from '../sim/match';
 import type { View } from './anim';
@@ -15,8 +15,8 @@ interface Snap { t: number; bones: Float32Array; ball: [number, number, number, 
 export interface ViewOpts { reduced: boolean; shake: number; colorSafe: boolean; zoom: number; mode: 'broadcast' | 'behind'; focusPid: number }
 
 export class MatchView {
-  kits: [Kit, Kit]; views: View[] = []; private who: (Person | null)[] = []; private refs: { x: number; z: number; vx: number; vz: number; face: number; sig: string; sigT: number }[] = []; private rng = new RNG(5); private sidePhase = 0;
-  cam: CamState = { x: 0, y: 14, z: -30, lx: 0, ly: 0, lz: 0, fov: 34 }; private yaw = 0; private dist = 28; private fx = 0; private fz = 0; private ang = 0; private bpx = 0; private bpz = 0; shakeA = 0; private shakeT = 0; cut = true; right = { x: 0, z: 0 }; eye = { fx: 0, fz: 1 };
+  kits: [Kit, Kit]; views: View[] = []; private who: (Person | null)[] = []; private refs: { x: number; z: number; vx: number; vz: number; face: number; sig: string; sigT: number }[] = []; private sidePhase = 0;
+  cam: CamState = { x: 0, y: 14, z: -30, lx: 0, ly: 0, lz: 0, fov: 34 }; private yaw = 0; private dist = 28; private fx = 0; private fz = 0; private ang = 0; shakeA = 0; private shakeT = 0; cut = true; right = { x: 0, z: 0 }; eye = { fx: 0, fz: 1 };
   shot: 'game' | 'hero' | 'orbit' | 'goal' = 'game'; hero = -1; heroT = 0; private snaps: Snap[] = []; private snapT = 0; private lastClock = ''; bx = 0; by = 0; bz = 0; private raw = new THREE.Vector3(); private hx = 0; private hy = 0; private hz = 0; private holdK = 1; private lastHold = -1; goalT = -1; loud = [0.15, 0.15]; benchOn = true; staffOn = true; markers = true; marks: { x: number; z: number; r: number; c: string }[] = [];
   constructor(public stage: Stage, public m: Match, venue: string, weather: WeatherId, public opts: ViewOpts) {
     const [h, a] = m.teams; this.kits = kits(h, a, opts.colorSafe); const C = (k: Kit) => [k.jersey, k.trim, k.ui, k.jersey]; stage.load({ venue, weather, home: h, away: a, colors: [C(this.kits[0]), C(this.kits[1])] });
@@ -52,14 +52,14 @@ export class MatchView {
     this.refs.forEach((r, i) => { let [tx, tz] = T[i]; for (const p of [b, ...m.players]) { const dx = r.x - p.x, dz = r.z - p.z, q = hyp(dx, dz); if (q < 2.2) { tx += (dx / (q || 1)) * (2.6 - q) * 2.4; tz += (dz / (q || 1)) * (2.6 - q) * 2.4; } } tz = clamp(tz, -28.5, 29); const dx = tx - r.x, dz = tz - r.z, q = hyp(dx, dz), v = q < 0.9 ? 0 : Math.min(7, q * 1.3); r.vx = damp(r.vx, (dx / (q || 1)) * v, 5, dt); r.vz = damp(r.vz, (dz / (q || 1)) * v, 5, dt); r.x += r.vx * dt; r.z += r.vz * dt; const sp = hyp(r.vx, r.vz), fa = sp > 3.4 ? heading(r.vx, r.vz) : heading(this.bx - r.x, this.bz - r.z); r.face = wrap(r.face + clamp(wrap(fa - r.face), -5 * dt, 5 * dt)); r.sigT -= dt; if (r.sigT < 0) r.sig = ''; const V = this.views[REF0 + i]; Object.assign(V, { x: r.x, z: r.z, face: r.face, vx: r.vx, vz: r.vz, st: 'ref', signal: r.sig || (m.flow === 'faceoff' && m.fo?.phase === 'set' && i === 0 ? 'set' : ''), stick: false, height: 1.95, build: [0.1, -0.1, 0.4][i], seed: i + 30, lx: this.bx, ly: this.by, lz: this.bz }); F.update(REF0 + i, V, dt); });
   }
   private sideline(dt: number) {
-    const F = this.stage.fig, m = this.m; this.sidePhase++; for (let i = 0; i < 2; i++) { const V = this.views[COACH0 + i], s = i ? 1 : -1, tx = s * 14 + clamp(this.bx - s * 14, -7, 7) * 0.7; const vx = clamp((tx - V.x) * 0.8, -1.6, 1.6); V.vx = damp(V.vx, Math.abs(tx - V.x) > 1.2 ? vx : 0, 4, dt); V.x += V.vx * dt; if (this.cut) V.x = tx; Object.assign(V, { z: 32.6, vz: 0, face: heading(this.bx - V.x, this.bz - 32.6), st: 'coach', stick: false, height: 1.93, build: 0.5, seed: 40 + i, lx: this.bx, ly: 1, lz: this.bz }); F.update(COACH0 + i, V, dt); }
+    const F = this.stage.fig; this.sidePhase++; for (let i = 0; i < 2; i++) { const V = this.views[COACH0 + i], s = i ? 1 : -1, tx = s * 14 + clamp(this.bx - s * 14, -7, 7) * 0.7; const vx = clamp((tx - V.x) * 0.8, -1.6, 1.6); V.vx = damp(V.vx, Math.abs(tx - V.x) > 1.2 ? vx : 0, 4, dt); V.x += V.vx * dt; if (this.cut) V.x = tx; Object.assign(V, { z: 32.6, vz: 0, face: heading(this.bx - V.x, this.bz - 32.6), st: 'coach', stick: false, height: 1.93, build: 0.5, seed: 40 + i, lx: this.bx, ly: 1, lz: this.bz }); F.update(COACH0 + i, V, dt); }
     for (let i = 0; i < NBENCH; i++) { if (!this.benchOn) { F.hide(BENCH0 + i); continue; } if ((this.sidePhase + i) % 3 && !this.cut) continue; const t = i < 6 ? 0 : 1, V = this.views[BENCH0 + i], k = i % 6, up = this.loud[t] > 0.55; Object.assign(V, { x: (t ? 1 : -1) * (7.2 + k * 3 + ((k * 37) % 10) * 0.07), z: 35.2 + ((k * 53) % 10) * 0.06, face: heading(this.bx - V.x, this.bz - 35), vx: 0, vz: 0, st: up ? 'cheer' : 'idle', stick: true, height: 1.9 + ((k * 7) % 5) * 0.03, build: 0, seed: i * 1.7, lx: this.bx, ly: 1, lz: this.bz }); F.update(BENCH0 + i, V, dt * 3, 0.88); }
   }
   private board() { const m = this.m, c = clockText(m.clock), q = m.flow === 'final' ? 'FINAL' : m.quarter > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][m.quarter - 1], note = m.poss >= 0 && !m.practice ? String(Math.ceil(m.shotClock)) : '', k = c + q + m.score + note; if (k === this.lastClock) return; this.lastClock = k; this.stage.scenery.board({ h: m.score[0], a: m.score[1], q, clock: c, note }); }
 
   // ---- cameras ------------------------------------------------------------
   private camera(dt: number) {
-    const m = this.m, b = m.ball, C = this.cam, o = this.opts, asp = this.stage.cam.aspect; let T: CamState, rate = 5; const me = o.focusPid >= 0 ? this.views[o.focusPid] : null;
+    const m = this.m, b = m.ball, o = this.opts, asp = this.stage.cam.aspect; let T: CamState, rate = 5; const me = o.focusPid >= 0 ? this.views[o.focusPid] : null;
     const team = m.poss >= 0 ? m.poss : m.lastPoss >= 0 ? m.lastPoss : 0, d = m.flow === 'faceoff' ? 0 : m.dir[team], gx = d * FIELD.goalX;
     if (this.shot === 'hero' && this.hero >= 0) { this.heroT += dt; const p = this.views[this.hero], an = p.face + Math.PI * 0 + 0.55 + this.heroT * 0.16, R = 4.6; T = { x: p.x + Math.cos(an) * R, y: 1.9, z: clamp(p.z + Math.sin(an) * R, -28, 28), lx: p.x, ly: 1.45, lz: p.z, fov: 34 }; rate = 3.2; }
     else if (this.shot === 'orbit') { this.heroT += dt; const an = -1.9 + Math.sin(this.heroT * 0.05) * 0.5; T = { x: Math.cos(an) * 34, y: 11, z: Math.sin(an) * 34, lx: 0, ly: 3, lz: 6, fov: 40 }; rate = 1.5; }

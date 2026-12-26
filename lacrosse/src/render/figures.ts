@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { hash } from '../core/math';
 import type { Person, TeamDef } from '../data/teams';
 import { Animator, type View } from './anim';
-import { J, NAME_ROWS, NB, NP, PAL, TEX_W, bodyMaterial, digitTexture, type BodyMat } from './body';
+import { NAME_ROWS, NB, NP, PAL, TEX_W, bodyMaterial, digitTexture, type BodyMat } from './body';
 import { HEAD_SHAPES, PLAYER, STAFF, bodyGeometry, playerSkin, staffSkin, stickGeometry, type HeadShape, type Rig } from './people';
 import { drawCrest } from './crests';
 import { noise } from './field';
@@ -74,7 +74,7 @@ export class Figures {
   constructor(max: number, home: TeamDef, away: TeamDef, public best = 0) {
     this.max = max; this.data = new Float32Array(TEX_W * max * 4); this.tex = new THREE.DataTexture(this.data, TEX_W, max, THREE.RGBAFormat, THREE.FloatType); this.X = new Float32Array(max); this.Z = new Float32Array(max);
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!; drawCrest(g, home, 128, 128, 224); drawCrest(g, away, 384, 128, 224); this.crest = new THREE.CanvasTexture(c); this.crest.colorSpace = THREE.SRGBColorSpace; this.crest.anisotropy = 4;
-    const nc = document.createElement('canvas'); nc.width = 512; nc.height = NAME_ROWS * 40; this.names = new THREE.CanvasTexture(nc); this.names.anisotropy = 4; const dg = (DIGITS ??= digitTexture()), nz = noise(); this.mats = bodyMaterial(this.tex, dg, this.crest, this.names, nz, playerSkin); this.mats2 = bodyMaterial(this.tex, dg, this.crest, this.names, nz, staffSkin, this.mats);
+    const nc = document.createElement('canvas'); nc.width = 512; nc.height = NAME_ROWS * 96; this.names = new THREE.CanvasTexture(nc); this.names.anisotropy = 4; const dg = (DIGITS ??= digitTexture()), nz = noise(); this.mats = bodyMaterial(this.tex, dg, this.crest, this.names, nz, playerSkin); this.mats2 = bodyMaterial(this.tex, dg, this.crest, this.names, nz, staffSkin, this.mats);
     for (let i = 0; i < max; i++) { this.anims.push(new Animator()); this.staff.push(false); this.hid.push(false); this.head.push(1); this.sway.push({ x: 0, z: 0, vx: 0, vz: 0, lx: 0, lz: 0 }); }
     const add = (src: THREE.BufferGeometry | null, M: BodyMat): Set_ => { const geo = new THREE.InstancedBufferGeometry(); if (src) { geo.index = src.index; for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); } const ids = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); ids.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aInst', ids); geo.instanceCount = 0; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const mesh = new THREE.Mesh(geo, M.mat); mesh.customDepthMaterial = M.depth; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; this.group.add(mesh); return { mesh, ids, geo, tris: src ? src.index!.count / 3 : 0 }; };
     for (const lod of [0, 1, 2]) { const on = lod >= best; this.bodies.push(add(on ? bodyGeo(lod, false) : null, this.mats)); this.staffs.push(add(lod >= Math.max(1, best) ? bodyGeo(lod, true) : null, this.mats2)); this.sticks.push(HEAD_SHAPES.map(h => add(on ? stickGeo(h, lod) : null, this.mats))); }
@@ -85,7 +85,7 @@ export class Figures {
   palette(i: number, p: Palette, num: number, kind = 0, team = 0, name = '', cut = 0, head: HeadShape = 'middie') {
     this.head[i] = HEAD_SHAPES.indexOf(head);
     const b = (i * TEX_W + NB * 3) * 4; for (let k = 0; k < NP; k++) { const e = p[k] ?? '#888888', q = b + k * 4; if (e[0] === '@') { const S = SKIN[+e.slice(1)]; this.data[q] = S[1]; this.data[q + 1] = S[2]; this.data[q + 2] = S[3]; this.data[q + 3] = S[0]; continue; } const [h, x] = e.split('/'); this.col.set(h); this.data[q] = this.col.r; this.data[q + 1] = this.col.g; this.data[q + 2] = this.col.b; this.data[q + 3] = x === undefined ? 1 : +x; } const m = b + NP * 4; this.data[m] = num < 0 ? num : num + cut * 0.1; this.data[m + 1] = kind || (num % 5 === 0 || num % 5 === 3 ? 0 : 0.2) + (num % 4 === 1 ? 0.1 : 0); this.data[m + 2] = 0; this.data[m + 3] = team; this.staff[i] = kind > 0;
-    if (i < NAME_ROWS && kind === 0) { const c = this.names.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, i * 40, 512, 40); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 38px "Barlow Condensed", sans-serif'; const t = name.toUpperCase().split('').join('\u200a\u200a'); g.fillText(t, 256, i * 40 + 21, 490); this.names.needsUpdate = true; }
+    if (i < NAME_ROWS && kind === 0) { const c = this.names.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, i * 96, 512, 96); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 92px "Barlow Condensed", sans-serif'; const t = name.toUpperCase().split('').join('\u200a\u200a'); g.fillText(t, 256, i * 96 + 51, 490); this.names.needsUpdate = true; }
   }
   glow(i: number, v: number) { this.data[(i * TEX_W + NB * 3 + NP) * 4 + 2] = v; }
   update(i: number, v: View, dt: number, stick = 1.0, head = 1) {

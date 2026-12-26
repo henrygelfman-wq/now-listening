@@ -47,7 +47,7 @@ vec4 turf(vec2 p, float aa, out float cover) {
     if (uK.y > .01) { L *= 1.1; }
   }
   if (uK.y > .01) { float sn = smoothstep(.62 - uK.y * .5, .74 - uK.y * .5, n1.r * .55 + n2.r * .4 + (1. - inF) * .5 - n3.b * .1); vec3 sc = vec3(.84, .88, .95) * (.8 + .2 * n2.g + .14 * n3.b); float cl = clamp(L * 1.2, 0., 1.); c = mix(c, sc, sn * (1. - cl * .9) * .95); cover *= 1. - sn * .75; }
-  c = mix(c, uL * (.72 + .24 * n3.b + .06 * n4.b), clamp(L, 0., 1.) * (.94 - .3 * n2.r)); c *= 1. - .24 * uK.z; return vec4(c, 1. - uK.z * (.35 + .4 * smoothstep(.45, .7, n1.r)));
+  c = mix(c, uL * (.72 + .24 * n3.b + .06 * n4.b), clamp(L, 0., 1.) * (.94 - .3 * n2.r)); c *= 1. - .24 * uK.z; return vec4(c, 1. - uK.z * (.34 + .13 * smoothstep(.35, .75, n2.r) + .08 * n3.b));
 }`;
 export interface Field { mesh: THREE.Mesh; blades: THREE.Mesh | null; update(t: number, cam: THREE.Vector3, look: THREE.Vector3): void }
 export function makeField(home: TeamDef, turf: Turf, blades = 0): Field {

@@ -396,7 +396,7 @@ export class Match {
     if (p.stamina < D.cost * 0.6) return;
     p.stamina = Math.max(0, p.stamina - D.cost);
     // Which way to go: the stick decides, else away from the nearest defender.
-    const [o, od] = this.nearestOpp(p);
+    const [o] = this.nearestOpp(p);
     let side = Math.abs(rel) > 0.3 && Math.abs(rel) < 2.9 ? Math.sign(rel) : o ? -Math.sign(wrap(heading(o.x - p.x, o.z - p.z) - f)) || p.hand : p.hand; if (code >= 10) side = code >= 20 ? -1 : 1;
     let base = f;
     if (kind === 'roll') base = m > 0.2 && Math.abs(rel) > 2.2 ? f + side * 0.35 : f;

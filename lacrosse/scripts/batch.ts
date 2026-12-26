@@ -3,13 +3,13 @@ import { SKILL } from '../src/config';
 import { TEAMS, teamOvr } from '../src/data/teams';
 import { Match } from '../src/sim/match';
 
-const N = +(process.argv[2] ?? 100), Q = +(process.argv[3] ?? 180), SK = +(process.argv[4] ?? 2), SEED = +(process.argv[5] ?? 1);
+const N = +(process.argv[2] ?? 112), Q = +(process.argv[3] ?? 180), SK = +(process.argv[4] ?? 2), SEED = +(process.argv[5] ?? 1);
 const tot: Record<string, number> = {}; const add = (k: string, v = 1) => (tot[k] = (tot[k] ?? 0) + v);
 let better = 0, decided = 0, ties = 0; const t0 = performance.now(); let ticks = 0, maxTick = 0; const xgB: number[][] = Array.from({ length: 10 }, () => [0, 0]), dB: number[][] = Array.from({ length: 10 }, () => [0, 0, 0]);
 const pB: number[][] = Array.from({ length: 22 }, () => [0, 0]); let pk = -1;
 const quartersOT: number[] = []; const problems: string[] = []; const margins: number[] = [];
 for (let g = 0; g < N; g++) {
-  const a = TEAMS[g % 12], b = TEAMS[(g * 5 + 1 + Math.floor(g / 12)) % 12]; if (a === b) continue;
+  const i = g % 12; let j = (g * 5 + 1 + Math.floor(g / 12)) % 12; if (j === i) j = (j + 5) % 12; const a = TEAMS[i], b = TEAMS[j]; // never a team against itself
   const m = new Match({ home: a, away: b, seed: SEED * 1000 + g, quarterLen: Q, weather: (['clear', 'overcast', 'rain', 'snow'] as const)[g % 4], skill: [SKILL[SK], SKILL[SK]] });
   let still = 0, lx = 0, lz = 0, n = 0; let lastShot: any = null;
   while (m.flow !== 'final' && n < 60 * 60 * 40) {

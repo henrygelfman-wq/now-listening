@@ -24,6 +24,13 @@ Choices made where the brief left room, with the reason. The rule was: pick what
 - **Every player has their own stick.** Four head shapes by position, eight shaft finishes, dye fades, tape jobs, mesh colours and string patterns, chosen from the player's number and name so they never change.
 - Stick heads are a little larger than life so the ball can be read from the broadcast camera.
 
+- **The crowd is pictures of the 3D people.** At kickoff the game photographs the sculpted figures in eight poses and places the pictures in the seats. Thousands of full models would be too slow on a phone.
+
+## Help for human players
+- **A receiver runs onto a pass.** While a pass is on its way to you, the stick has less pull, so holding a direction does not carry you off the ball.
+- **A pick called too early still counts.** If your defender is standing off, your teammate comes over and waits instead of ignoring you.
+- **The shooting lesson gets easier.** The practice goalie drops ten points each time you miss.
+
 ## Season
 - Eight weeks, then conference tournaments for the top four, then a four-team national bracket.
 - Games you do not play are decided by team ratings, scaled to your quarter length so the standings look consistent.

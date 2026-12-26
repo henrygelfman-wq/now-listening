@@ -85,7 +85,7 @@ export class Animator {
   private reach(v: View, p: Pose) { const a = wrap(v.gf - v.face); const l = -v.gl, y = v.gy / (v.height / 1.96) - J.chest[1] + 0.12; const tx = l * Math.cos(a), tz = 0.42; const T: V3 = [clamp(tx * 0.55, -0.42, 0.3), clamp(y * 0.55 + 0.05, -0.42, 0.55), 0.38]; const D: V3 = [tx - T[0] + (Math.abs(tx) < 0.15 ? -0.05 : 0), y - T[1], tz - T[2] + 0.08]; const n = Math.hypot(...D) || 1; const k = clamp01(Math.max(Math.abs(v.gl) * 2.2, Math.abs(v.gy - 1.15) * 1.6)); p.T = [lerp(p.T[0], T[0], k), lerp(p.T[1], T[1], k), lerp(p.T[2], T[2], k)]; p.D = [lerp(p.D[0], D[0] / n, k), lerp(p.D[1], D[1] / n, k), lerp(p.D[2], D[2] / n, k)]; p.tp = lerp(p.tp, 0.66, k); p.roll = clamp(tx * 0.35, -0.35, 0.35) * -1 * k; p.crouch += y < -0.4 ? 0.2 * k : 0; p.pitch += y < -0.4 ? 0.35 * k : 0; p.wide += 0.08 * k; }
 
   update(v: View, dt: number, out: Float32Array, o: number, stickLen: number, headScale: number) {
-    this.time += dt; const sp = Math.hypot(v.vx, v.vz), s = v.height / 1.96;
+    this.time += dt; const s = v.height / 1.96;
     if (!this.init || Math.hypot(v.x - this.lastX, v.z - this.lastZ) > 3) { this.init = true; this.face = v.face; const ca = Math.cos(v.face), sa = Math.sin(v.face); this.foot.forEach((f, i) => { const l = (i ? -1 : 1) * 0.15; f.x = v.x + sa * l; f.z = v.z - ca * l; f.sw = -1; f.y = 0; f.yaw = v.face; }); this.svx = v.vx; this.svz = v.vz; this.fall = 0; }
     this.lastX = v.x; this.lastZ = v.z;
     // Acceleration makes the body lean before the feet catch up.
@@ -102,7 +102,7 @@ export class Animator {
     let spinY = 0; if (v.st === 'dodge' && v.sub === 'roll') spinY = smooth(v.t / v.dur) * Math.PI * 2 * (v.hand > 0 ? 1 : -1); const jump = v.st === 'celebrate' && v.sub === '0' ? Math.abs(Math.sin(this.time * 5.5)) * 0.16 : v.st === 'cheer' ? Math.abs(Math.sin(this.time * 6 + v.seed)) * 0.1 : v.st === 'check' && v.sub === 'intercept' ? Math.sin(clamp01(v.t / 0.4) * Math.PI) * 0.22 : 0; this.hop += (jump - this.hop) * (1 - Math.exp(-20 * dt));
     const bob = spd > 0.5 ? (0.5 + 0.5 * Math.cos(this.phase * Math.PI * 4)) * 0.045 * clamp01(spd / 5) : 0; const crouch = p.crouch + clamp01(spd / 9) * 0.045 + 0.02;
     // Feet: planted feet do not move. A swinging foot aims for where the body will be.
-    const F = this.foot, face = v.face + spinY * 0, wide = 0.115 + p.wide; const airborne = this.fall > 0.3 || this.hop > 0.05;
+    const F = this.foot, wide = 0.115 + p.wide; const airborne = this.fall > 0.3 || this.hop > 0.05;
     for (let i = 0; i < 2; i++) {
       const f = F[i], sgn = i ? -1 : 1; const hx = v.x + sa * sgn * wide, hz = v.z - ca * sgn * wide; const ph = (this.phase + (i ? 0.5 : 0)) % 1;
       if (airborne) { f.sw = -1; f.x += (hx - f.x) * 0.3; f.z += (hz - f.z) * 0.3; f.y += (this.hop - f.y) * 0.4; f.ox = f.x; f.oz = f.z; f.yaw = v.face; continue; }

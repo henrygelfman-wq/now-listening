@@ -8,7 +8,7 @@ import { baseView, Figures } from './figures';
 import { PAL, NP } from './body';
 
 /** y is the bench. up: a fan with no bench, always on their feet. */
-export interface Seat { x: number; y: number; z: number; yaw: number; side: 0 | 1 | 2; far: boolean; up?: boolean }
+export interface Seat { x: number; y: number; z: number; yaw: number; side: 0 | 1 | 2; up?: boolean }
 const POSES = ['sit0', 'sit1', 'sit2', 'clap0', 'clap1', 'arms0', 'arms1', 'fist'], COLS = POSES.length, ROWS = 8, CELL_W = 1.45, CELL_H = 2.9;
 const HAIRC = ['#2a1c14', '#5a3a22', '#17120f', '#8d6a3c'], PANTS = ['#26304a', '#8f8266', '#1d1f25', '#3d4d6b', '#6b6f77', '#2f3b57', '#a39777', '#24262c'], SKINS = [0, 3, 1, 5, 2, 0, 4, 1], NEUT = ['#e8e4d8', '#6b7280', '#39424e', '#9aa3ad', '#b9a27c', '#54616b', '#d8d2c4'];
 
