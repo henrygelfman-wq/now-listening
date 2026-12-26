@@ -8,7 +8,7 @@ export class Builder {
   private ox = 0; private oy = 0; private oz = 0; private cs = 1; private sn = 0; private e = 0;
   at(x: number, y: number, z: number, yaw = 0) { this.ox = x; this.oy = y; this.oz = z; this.cs = Math.cos(yaw); this.sn = Math.sin(yaw); return this; }
   /** Following pieces are made of: */
-  mat(k: 'plain' | 'brick' | 'wood' | 'concrete' | 'shingle' | 'glass' | 'metal' | 'tower') { this.e = -['plain', 'brick', 'wood', 'concrete', 'shingle', 'glass', 'metal', 'tower'].indexOf(k); return this; }
+  mat(k: 'plain' | 'brick' | 'wood' | 'concrete' | 'shingle' | 'glass' | 'metal' | 'tower' | 'forest') { this.e = -['plain', 'brick', 'wood', 'concrete', 'shingle', 'glass', 'metal', 'tower', 'forest'].indexOf(k); return this; }
   /** Following pieces give off their own light (0..1). */
   lit(e: number) { this.e = e; return this; }
   private v(x: number, y: number, z: number, nx: number, ny: number, nz: number) {
@@ -59,7 +59,8 @@ export function sceneryMaterial(fade = true): THREE.MeshStandardMaterial {
         else if (k == 2) { float pl = q.y / .2, id = floor(pl), f = fract(pl); float d = 1. - smoothstep(.03, .14, px); float gr = texture2D(uN, vec2(q.x / 3.1, id * .37 + f * .05)).b; c *= mix(1., (.7 + .5 * gr) * (.86 + .28 * fract(sin(id * 91.7) * 4375.)) * (1. - .55 * (1. - smoothstep(.0, .09, min(f, 1. - f)))), d); }
         else if (k == 3) { vec2 f = abs(fract(q / 2.4) - .5); float j = smoothstep(.492, .498, max(f.x, f.y)); c *= (.86 + .2 * b.b) * (1. - .25 * j) * (1. - .22 * smoothstep(.55, .8, a.g)); }
         else if (k == 4) { vec2 sh = vec2(q.x / .5, vWp.y / .22); sh.x += .5 * floor(mod(sh.y, 2.)); vec2 f = fract(sh); float d = 1. - smoothstep(.04, .2, px); c *= mix(1., (.7 + .45 * fract(sin(dot(floor(sh), vec2(3.1, 71.7))) * 4375.5)) * (.7 + .4 * f.y), d); }
-        else if (k == 5) { sRough = .08; c *= .7; } else if (k == 6) { sRough = .4; } else if (k == 7) { vec2 w = q / vec2(1.5, 1.9), id = floor(w), f = fract(w); float r = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5); float on = step(.12, f.x) * step(f.x, .88) * step(.22, f.y) * step(f.y, .84); lamp = on * step(.66, r) * mix(vec3(1., .72, .36), vec3(.7, .85, 1.), step(.93, r)) * (.35 + .8 * fract(r * 37.)); c *= 1. - on * .4; sRough = .5; }
+        else if (k == 5) { sRough = .05; float mu = smoothstep(.455, .47, abs(fract(q.x / 1.9) - .5)); c = mix(c * .45, vec3(.62, .64, .66), mu); sRough = mix(sRough, .6, mu); }
+        else if (k == 8) { vec2 w = vec2(atan(vWp.z, vWp.x) * 190., vWp.y); w.x += w.y * .35; float big = texture2D(uN, w / 95.).r, cr = texture2D(uN, w / vec2(34., 26.)).g, lf = texture2D(uN, w / vec2(12., 9.)).g; float crown = smoothstep(.34, .72, cr * .7 + lf * .3); c *= (.42 + 1.0 * crown) * (.72 + .56 * big); c = mix(c, c * vec3(1.16, 1.04, .7), smoothstep(.5, .7, big) * .5); } else if (k == 6) { sRough = .4; } else if (k == 7) { vec2 w = q / vec2(1.5, 1.9), id = floor(w), f = fract(w); float r = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5); float on = step(.12, f.x) * step(f.x, .88) * step(.22, f.y) * step(f.y, .84); lamp = on * step(.66, r) * mix(vec3(1., .72, .36), vec3(.7, .85, 1.), step(.93, r)) * (.35 + .8 * fract(r * 37.)); c *= 1. - on * .4; sRough = .5; }
         diffuseColor.rgb = c; }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * max(0., vGlow) * 2.6 + lamp * .8;');
   }; m.customProgramCacheKey = () => 'scenery' + fade; return m;
 }
