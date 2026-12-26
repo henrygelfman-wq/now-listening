@@ -6,7 +6,7 @@ import type { Person } from '../data/teams';
 import type { Match } from '../sim/match';
 import type { View } from './anim';
 import { NB, NP, TEX_W } from './body';
-import { baseView, coachPalette, cutOf, kits, playerPalette, refPalette, type Kit } from './figures';
+import { baseView, coachPalette, cutOf, kits, playerPalette, refPalette, stickFor, type Kit } from './figures';
 import { MAXFIG, type Stage } from './stage';
 
 const REF0 = 20, NREF = 3, COACH0 = 23, BENCH0 = 25, NBENCH = 12, LIVE = REF0 + NREF, ROW = NB * 12;
@@ -23,10 +23,10 @@ export class MatchView {
     for (let i = 0; i < MAXFIG; i++) { this.views.push(baseView()); this.who.push(null); }
     for (let i = 0; i < NREF; i++) { stage.fig.palette(REF0 + i, refPalette([1, 4, 2][i]), -1, 1); this.refs.push({ x: [0, 12, -12][i], z: [-4, 16, -17][i], vx: 0, vz: 0, face: 0, sig: '', sigT: 0 }); }
     for (let i = 0; i < 2; i++) stage.fig.palette(COACH0 + i, coachPalette(this.kits[i], [1, 3][i], i === 0), -1, 2, i);
-    for (let i = 0; i < NBENCH; i++) { const t = i < 6 ? 0 : 1, R = m.teams[t].roster, p = R[R.length - 1 - (i % 6)]; stage.fig.palette(BENCH0 + i, playerPalette(this.kits[t], p), p.num, 0, t, p.name.split(' ').slice(1).join(' '), cutOf(m.teams[t])); }
+    for (let i = 0; i < NBENCH; i++) { const t = i < 6 ? 0 : 1, R = m.teams[t].roster, p = R[R.length - 1 - (i % 6)]; stage.fig.palette(BENCH0 + i, playerPalette(this.kits[t], p, i % 3 === 2 ? 'pole' : 'mid'), p.num, 0, t, p.name.split(' ').slice(1).join(' '), cutOf(m.teams[t]), stickFor(this.kits[t], p, i % 3 === 2 ? 'pole' : 'mid').head); }
     this.cut = true;
   }
-  private person(i: number) { const p = this.m.players[i]; if (this.who[i] === p.person) return; this.who[i] = p.person; this.stage.fig.palette(i, playerPalette(this.kits[p.team], p.person), p.person.num, 0, p.team, p.person.name.split(' ').slice(1).join(' '), cutOf(this.m.teams[p.team])); }
+  private person(i: number) { const p = this.m.players[i]; if (this.who[i] === p.person) return; this.who[i] = p.person; const role = p.slot === 9 ? 'goalie' : this.m.isPole(p) ? 'pole' : p.slot < 3 ? 'attack' : 'mid', K = this.kits[p.team]; this.stage.fig.palette(i, playerPalette(K, p.person, role), p.person.num, 0, p.team, p.person.name.split(' ').slice(1).join(' '), cutOf(this.m.teams[p.team]), stickFor(K, p.person, role).head); }
   signal(i: number, s: string, t = 2) { this.refs[i].sig = s; this.refs[i].sigT = t; }
   shake(v: number) { this.shakeA = Math.min(1, Math.max(this.shakeA, v * this.opts.shake)); }
 
@@ -37,7 +37,7 @@ export class MatchView {
     for (let i = 0; i < 20; i++) {
       const p = m.players[i], v = this.views[i]; if (p.off) { F.hide(i); continue; } this.person(i); const has = b.holder === i; if (has) hold = i;
       const inc = b.mode === 'pass' && b.to === i ? clamp01(1 - (b.cT - m.time) / 0.55) : 0; Object.assign(v, { x: L(p.px, p.x), z: L(p.pz, p.z), face: angLerp(p.pface, p.face, a), vx: p.vx, vz: p.vz, st: p.st, t: p.t + a * DT, dur: p.dur, sub: p.sub, hand: p.hand, charge: p.charge, style: p.style, has, sprint: p.sprinting, goalie: p.slot === 9, pole: m.isPole(p), def: m.poss === 1 - p.team && p.slot !== 9, lx: this.bx, ly: this.by, lz: this.bz, hitT: p.hitT, catchT: p.catchT, scoopT: p.scoopT, gl: p.gk.l, gy: p.gk.y, gf: p.gk.f, dx: p.dirX, dz: p.dirZ, incoming: inc, height: p.person.height, build: p.person.build, seed: i, tired: clamp01(1 - p.stamina * 2.4), released: p.released, stick: true });
-      v.guard = p.guard || (v.def && b.holder >= 0 && hyp(b.x - p.x, b.z - p.z) < 4.5 && hyp(p.vx, p.vz) < 5); F.update(i, v, dt, v.pole ? 1.55 : p.slot === 9 ? 1.05 : 0.88, p.slot === 9 ? 1.45 : 1);
+      v.guard = p.guard || (v.def && b.holder >= 0 && hyp(b.x - p.x, b.z - p.z) < 4.5 && hyp(p.vx, p.vz) < 5); F.update(i, v, dt, v.pole ? 1.63 : p.slot === 9 ? 1.02 : 0.86, p.slot === 9 ? 1.25 : 1);
     }
     if (this.staffOn) this.officials(dt); else for (let i = REF0; i < BENCH0 + NBENCH; i++) F.hide(i); if (this.staffOn) this.sideline(dt);
     // The carried ball rides in the stick; when it leaves, blend from the pocket to the true path.

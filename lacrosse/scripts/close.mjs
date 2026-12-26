@@ -1,0 +1,5 @@
+// Close-ups of one figure: node scripts/close.mjs out.png "set=run&i=1&a=0.5" "set=..." (joined side by side)
+import { createRequire } from 'node:module'; const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'); const [out, ...qs] = process.argv.slice(2);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 1600, height: 1000 } }); p.on('console', m => m.type() === 'debug' || console.log(m.text().slice(0, 900))); p.on('pageerror', e => console.log('ERR', e.message)); const im = [];
+for (const s of qs) { await p.goto('http://localhost:5173/dev/pose.html?close=1&solo=1&' + s); await p.waitForFunction('window.done', null, { timeout: 90000 }); im.push((await p.screenshot({ clip: { x: 400, y: 0, width: 800, height: 1000 } })).toString('base64')); }
+await p.setViewportSize({ width: 800 * im.length, height: 1000 }); await p.setContent('<body style="margin:0;display:flex">' + im.map(i => `<img src="data:image/png;base64,${i}">`).join('')); await p.screenshot({ path: out }); await b.close();

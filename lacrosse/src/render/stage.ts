@@ -10,12 +10,12 @@ import { Post, type Grade } from './post';
 import { Precip, makeSky, type SkyDef } from './sky';
 import { VENUES, buildVenue, type Light, type Scenery, type VenueDef } from './venues';
 
-export interface Quality { name: string; dpr: number; samples: number; bloom: boolean; shadow: number; crowd: number; rich: boolean; blades: number; body: number; precip: number }
+export interface Quality { name: string; dpr: number; samples: number; bloom: boolean; shadow: number; crowd: number; rich: boolean; blades: number; body: number; precip: number; maps: number }
 export const QUALITY: Quality[] = [
-  { name: 'Low', dpr: 0.85, samples: 0, bloom: false, shadow: 1024, crowd: 0.3, rich: false, blades: 0, body: 2, precip: 900 },
-  { name: 'Medium', dpr: 1, samples: 2, bloom: true, shadow: 1536, crowd: 0.6, rich: false, blades: 0, body: 1, precip: 1800 },
-  { name: 'High', dpr: 1.5, samples: 4, bloom: true, shadow: 2048, crowd: 1, rich: true, blades: 60000, body: 0, precip: 3500 },
-  { name: 'Ultra', dpr: 2, samples: 4, bloom: true, shadow: 4096, crowd: 1, rich: true, blades: 130000, body: 0, precip: 5000 },
+  { name: 'Low', dpr: 0.85, samples: 0, bloom: false, shadow: 1024, crowd: 0.3, rich: false, blades: 0, body: 2, precip: 900, maps: 1024 },
+  { name: 'Medium', dpr: 1, samples: 2, bloom: true, shadow: 1536, crowd: 0.6, rich: false, blades: 0, body: 1, precip: 1800, maps: 1024 },
+  { name: 'High', dpr: 1.5, samples: 4, bloom: true, shadow: 2048, crowd: 1, rich: true, blades: 60000, body: 0, precip: 3500, maps: 2048 },
+  { name: 'Ultra', dpr: 2, samples: 4, bloom: true, shadow: 4096, crowd: 1, rich: true, blades: 130000, body: 0, precip: 5000, maps: 2048 },
 ];
 const GRADE: Record<string, Grade> = {
   campus: { lift: '#02040a', gain: '#fffaf0', sat: 0.96, contrast: 1.06, bloom: 0.5, vig: 0.19 }, woods: { lift: '#040a06', gain: '#fff6e2', sat: 0.95, contrast: 1.05, bloom: 0.55, vig: 0.24 }, coast: { lift: '#06060a', gain: '#fff4e6', sat: 0.98, contrast: 1.04, bloom: 0.75, vig: 0.22 },
@@ -65,7 +65,7 @@ export class Stage {
     { const p = new THREE.PMREMGenerator(this.r), s = new THREE.Scene(), g = new THREE.Mesh(new THREE.CircleGeometry(300, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(light.ground).multiplyScalar(0.7) })); g.rotation.x = -Math.PI / 2; g.position.y = -3; const sk = makeSky(sky); s.add(sk, g); if (v.id === 'night') for (const [x, z] of [[-52, 64], [52, 64], [-58, -72], [58, -72]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(26, 16, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 15, 17) })); b.position.set(x, 40, z); s.add(b); } const t = p.fromScene(s, 0.02, 0.1, 600); this.env = t.texture; this.scene.environment = t.texture; this.scene.environmentIntensity = v.id === 'night' ? 0.8 : 0.55; p.dispose(); }
     this.fig = new Figures(MAXFIG, o.home, o.away, this.q.body); (this.fig.group as any).isFig = true; this.world.add(this.fig.group); const lc = new THREE.Color(light.sky); this.fig.mats.rim.value.copy(lc).multiplyScalar(v.id === 'night' ? 0.55 : 0.38); const bm = this.ball.material as THREE.MeshStandardMaterial; bm.color.set(this.snowy ? '#ff7a1a' : '#ffffff'); bm.emissive.set(this.snowy ? '#ff5a00' : '#fff3c4'); (this.trail.material as THREE.ShaderMaterial).uniforms.c.value.set(this.snowy ? '#ff8a3a' : '#fff2c2');
   }
-  resize(w: number, h: number) { this.w = w; this.h = h; const d = Math.min(window.devicePixelRatio || 1, this.q.dpr) * this.scale; this.r.setPixelRatio(d); this.r.setSize(w, h, false); this.post.size(Math.max(2, Math.floor(w * d)), Math.max(2, Math.floor(h * d))); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  resize(w: number, h: number) { this.w = w; this.h = h; const d = Math.min(window.devicePixelRatio || 1, this.q.dpr * (Math.min(w, h) < 520 ? 1.8 : 1)) * this.scale; this.r.setPixelRatio(d); this.r.setSize(w, h, false); this.post.size(Math.max(2, Math.floor(w * d)), Math.max(2, Math.floor(h * d))); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private side = new THREE.Vector3();
   setBlobs(n: number, at: (i: number) => [number, number, number, number]) { for (let i = 0; i < n; i++) { const [x, z, s, y] = at(i); this.m4.makeScale(s, 1, s); this.m4.setPosition(x, 0.012 + y, z); this.blobs.setMatrixAt(i, this.m4); } this.blobs.count = n; this.blobs.instanceMatrix.needsUpdate = true; }
   /** hot: how brightly the trail should glow, 0 when carried. */

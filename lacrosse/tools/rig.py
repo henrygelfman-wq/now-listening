@@ -53,4 +53,4 @@ def render(path, target=(0, 1.0, 0), dist=3.2, az=35, el=8, fov=36, res=(900, 12
     d = (t - cam.location).normalized(); up = Vector((0, 1, 0)); r = d.cross(up).normalized(); u = r.cross(d); from mathutils import Matrix; M = Matrix((r, u, -d)).transposed(); cam.matrix_world = Matrix.Translation(cam.location) @ M.to_4x4(); s.camera = cam
     sun = bpy.data.objects.new('_sun', bpy.data.lights.new('_sun', 'SUN')); s.collection.objects.link(sun); sun.data.energy = 3.5; sun.data.angle = .02; L = Vector((-.5, -.8, -.55)).normalized(); sun.rotation_mode = 'QUATERNION'; sun.rotation_quaternion = L.to_track_quat('-Z', 'Y')
     w = s.world or bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.45, .55, .7, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9; s.view_settings.view_transform = 'AgX'
-    s.render.filepath = path; bpy.ops.render.render(write_still=True)
+    import os; s.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
