@@ -5,6 +5,7 @@
 | What | Source | Licence |
 | --- | --- | --- |
 | Player body, face, base textures and motion-captured animation | [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), modified: new puffer jacket, gloves, cargo pockets and recoloured clothes | MIT, © Microsoft Corporation |
+| 24 other people (pedestrians, riders, police), their base textures and motion-captured animations | [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), modified: added winter coats, hats, scarves and gloves, recoloured clothes, reduced detail | MIT, © Microsoft Corporation |
 | London map: roads, buildings, heights, parks, trees, the Thames | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), converted by `tools/build_map.py`. The converted files in `public/map/` are a derived database under the same licence | ODbL 1.0 |
 | Ground height | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Tilezen Joerd). Includes Environment Agency LIDAR: © Environment Agency copyright and/or database right 2015. All rights reserved | Open Government Licence and others, see the [Joerd attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 | three.js | <https://github.com/mrdoob/three.js> | MIT |

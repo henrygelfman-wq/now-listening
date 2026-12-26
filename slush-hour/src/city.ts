@@ -11,10 +11,11 @@ import { Scatter } from './scatter';
 import { Kit, Quads, type Mat } from './kit';
 import { Landmarks } from './landmarks';
 import { busModel } from './bus';
-export const GROUP = { world: 0x0001, mover: 0x0002, rag: 0x0004, prop: 0x0008 };
+export const GROUP = { world: 0x0001, mover: 0x0002, rag: 0x0004, prop: 0x0008, car: 0x0010 };
 export const groups = (member: number, filter: number) => (member << 16) | filter;
 interface Data { g: [number, number[], number[]][]; b: [number, number, number, number, number, number, [number[], string][]][]; k: number[][]; d: number[][]; w: number[][]; p: Record<string, any[][]>; r?: number[][] }
-interface Prop { body: RAPIER.RigidBody; obj: THREE.Object3D; kind: string; alive: boolean }
+export interface Parked { kind: string; x: number; y: number; z: number; yaw: number; paint: THREE.Color; snow: boolean; take: () => void }
+export interface Prop { body: RAPIER.RigidBody; obj: THREE.Object3D; kind: string; alive: boolean }
 interface Chunk { i: number; j: number; x: number; z: number; state: 0 | 1 | 2; group: THREE.Group; undo: (() => void)[]; lamps: THREE.Vector3[]; steam: THREE.Vector3[]; roads: number[][]; job?: Generator<void> }
 const FESTIVE = new Set(['Strand', 'Whitehall', 'Belvedere Road', 'Haymarket', 'Northumberland Avenue', 'St Martin\'s Lane', 'Charing Cross Road', 'Villiers Street', 'Parliament Street', 'Cockspur Street', 'York Road']);
 const RAMPS: Ramp[] = [
@@ -24,7 +25,7 @@ const PAINTS = [0x6d100d, 0x142238, 0x8f9499, 0x0d0e10, 0x20382b, 0xb9bdc1, 0x3d
 const cyl = (r0: number, r1: number, h: number, y: number, n = 10) => new THREE.CylinderGeometry(r1, r0, h, n).translate(0, y + h / 2, 0);
 /** Real Westminster, South Bank and Trafalgar Square, streamed in 128 m chunks around the rider. */
 export class City {
-  group = new THREE.Group(); lamps: THREE.Vector3[] = []; steam: THREE.Vector3[] = []; props: Prop[] = []; cars: Fleet; ground: Ground; marks: Landmarks; spawn = { x: 92, z: 354.4, yaw: -1.616 };
+  group = new THREE.Group(); lamps: THREE.Vector3[] = []; steam: THREE.Vector3[] = []; props: Prop[] = []; parked: Parked[] = []; cars: Fleet; ground: Ground; marks: Landmarks; spawn = { x: 92, z: 354.4, yaw: -1.616 };
   height: Ground['height']; surface: Ground['surface']; view = 620; private chunks: Chunk[] = []; private gmat: THREE.Material; private pmat: THREE.Material; private solid: THREE.MeshStandardMaterial; private water!: THREE.Mesh;
   private trees: Scatter; private posts: Scatter; private bits: Scatter; private pool!: THREE.InstancedMesh; private lampMat = new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffb765, emissiveIntensity: 0, roughness: .3 }); private red!: THREE.MeshStandardMaterial; private grn!: THREE.MeshStandardMaterial; private bulbMat: THREE.MeshStandardMaterial;
   beacon = new THREE.MeshStandardMaterial({ color: 0xff9a1a, emissive: 0xff8a10, emissiveIntensity: 1, roughness: .4 }); private fwd = new THREE.Vector3(); private dirty = false;
@@ -35,6 +36,7 @@ export class City {
     this.ground = g; this.height = g.height; this.surface = g.surface; this.cars = new Fleet(cars); this.group.add(this.cars.group); const S = 1 / (2 * g.half), xf = new THREE.Vector4(S, S, .5, .5); this.gmat = groundMaterial(g.tex, xf, trails); this.pmat = groundMaterial(g.tex, xf, trails, true); this.solid = vehicleMaterial();
     this.bulbMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffffff, emissiveIntensity: 1, vertexColors: true }); this.bulbMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb;'); }; this.bulbMat.customProgramCacheKey = () => 'cbulb';
     this.trees = new Scatter(this.group); this.posts = new Scatter(this.group); this.bits = new Scatter(this.group); this.kinds(models); this.marks = new Landmarks(g, this.solid, (x, y, z, hx, hy, hz, yaw) => { this.box(x, y, z, hx, hy, hz, yaw); }, RAMPS); this.group.add(this.marks.group); this.river(); this.edges();
+    for (const k of [-1, 1]) { this.box(k * (g.half - 2), 20, 0, 2, 80, g.half, 0); this.box(0, 20, k * (g.half - 2), g.half, 80, 2, 0); } // the end of the known world
     for (const [i, j] of g.ix.chunks) this.chunks.push({ i, j, x: (i + .5) * g.ix.chunk - g.half, z: (j + .5) * g.ix.chunk - g.half, state: 0, group: new THREE.Group(), undo: [], lamps: [], steam: [], roads: [] });
   }
   // ------------------------------------------------------------ streaming
@@ -49,7 +51,7 @@ export class City {
   /** Finish anything near a point right now (after a teleport). */
   async ready(x: number, z: number) { await this.settle(x, z, 150, () => { }); }
   // ------------------------------------------------------------ colliders
-  private box(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw: number, c?: Chunk) { const k = this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setFriction(.2).setCollisionGroups(groups(GROUP.world, 0xffff))); c?.undo.push(() => this.world.removeCollider(k, false)); }
+  private box(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw: number, c?: Chunk): RAPIER.Collider { const k = this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setFriction(.2).setCollisionGroups(groups(GROUP.world, 0xffff))); c?.undo.push(() => this.world.removeCollider(k, false)); return k; }
   private tri(p: Float32Array, i: Uint32Array, filter: number, c: Chunk) { if (!i.length) return; const k = this.world.createCollider(RAPIER.ColliderDesc.trimesh(p, i).setFriction(filter === 0xffff ? .2 : .45).setCollisionGroups(groups(GROUP.world, filter))); c.undo.push(() => this.world.removeCollider(k, false)); }
   // ------------------------------------------------------------ one chunk
   private *build(c: Chunk, d: Data): Generator<void> {
@@ -98,7 +100,7 @@ export class City {
     for (const [x, z, h] of st('tree')) if (free(m(x), m(z)) && Math.hypot(m(x) + 372, m(z) + 462) > 8) { const s = h ? clamp(h / 11, .55, 1.7) : .85 + seed() * .45; this.add(this.trees, c, m(x), m(z), seed() * 6, seed() * 3 | 0, s); post(m(x), m(z), .2 * s); }
     for (const [x, z, yaw] of st('lamp')) { const X = m(x), Z = m(z); this.add(this.posts, c, X, Z, yaw, 0); c.lamps.push(new THREE.Vector3(X, G.height(X, Z) + 4.75, Z)); post(X, Z, .1); } yield;
     for (const [n, k, r, h] of [['phone', 0, .47, 1.2], ['post', 1, .24, .8], ['bench', 2, .4, .4], ['stop', 4, .06, 1.4], ['rack', 6, .3, .4], ['signal', 7, .09, 1.6]] as const) for (const [x, z, yaw] of st(n)) { this.add(this.bits, c, m(x), m(z), yaw, k === 7 ? 7 + (Math.abs(Math.round(yaw / 1.57)) % 2) : k); post(m(x), m(z), r, h); }
-    for (const [n, L] of [['car', st('car')], ['bus', st('bus')]] as const) for (const q of L) { const x = m(q[0]), z = m(q[1]), yaw = q[2], bus = n === 'bus', k = bus ? 'Bus' : q[3], rnd = (bus ? q[3] : q[4]) / 100; if (!free(x, z)) continue; const l = VEHICLES[k], e = l.l * .33, s = Math.sin(yaw), co = Math.cos(yaw), hf = G.height(x + s * e, z + co * e), hb = G.height(x - s * e, z - co * e), y = (hf + hb) / 2; c.undo.push(this.cars.add(k, x, y, z, yaw, new THREE.Color(k === 'Cab' ? (rnd < .7 ? 0x060607 : 0x3a0d18) : bus ? 0x9c0f0c : k === 'Van' ? (rnd < .7 ? 0xc4c7c9 : 0x1d3a5c) : PAINTS[rnd * 10 | 0]), rnd * 7 % 1 < .85, -Math.atan2(hf - hb, e * 2))); this.box(x, y + (bus ? 2 : .8), z, l.w / 2, bus ? 2 : .8, l.l / 2, yaw, c); }
+    for (const [n, L] of [['car', st('car')], ['bus', st('bus')]] as const) for (const q of L) { const x = m(q[0]), z = m(q[1]), yaw = q[2], bus = n === 'bus', k = bus ? 'Bus' : q[3], rnd = (bus ? q[3] : q[4]) / 100; if (!free(x, z)) continue; const l = VEHICLES[k], e = l.l * .33, s = Math.sin(yaw), co = Math.cos(yaw), hf = G.height(x + s * e, z + co * e), hb = G.height(x - s * e, z - co * e), y = (hf + hb) / 2; const paint = new THREE.Color(k === 'Cab' ? (rnd < .7 ? 0x060607 : 0x3a0d18) : bus ? 0x9c0f0c : k === 'Van' ? (rnd < .7 ? 0xc4c7c9 : 0x1d3a5c) : PAINTS[rnd * 10 | 0]), snow = rnd * 7 % 1 < .85, un = this.cars.add(k, x, y, z, yaw, paint, snow, -Math.atan2(hf - hb, e * 2)), bx = this.box(x, y + (bus ? 2 : .8), z, l.w / 2, bus ? 2 : .8, l.l / 2, yaw); let gone = false; const P: Parked = { kind: k, x, y, z, yaw, paint, snow, take: () => { if (gone) return; gone = true; un(); this.world.removeCollider(bx, false); this.parked.splice(this.parked.indexOf(P), 1); } }; this.parked.push(P); c.undo.push(P.take); }
     yield; for (const [x, z] of st('bin')) this.loose('bin', m(x), m(z), c); const near = (x: number, z: number) => Math.abs(x - c.x) <= 64 && Math.abs(z - c.z) < 64; for (const [x, z] of SNOWMEN) if (near(x, z) && !G.water(x, z)) this.loose('snowman', x, z, c); for (const [x, z, a, n] of CONES) if (near(x, z)) for (let i = 0; i < n; i++) this.loose('cone', x + Math.sin(a) * i * 2.4 + Math.cos(a) * Math.sin(i * 1.6), z + Math.cos(a) * i * 2.4 - Math.sin(a) * Math.sin(i * 1.6), c);
     // festive strings over the busy streets
     { const P: number[] = [], C: number[] = [], I: number[] = [], cols = [0xffd27a, 0xff5a3c, 0x58d6ff, 0xffd27a, 0x7dff8a].map(h => new THREE.Color(h)); const wire = (a: number[], b: number[]) => { const o = P.length / 3; for (const [q, e] of [[a, -.012], [b, -.012], [b, .012], [a, .012]] as const) { P.push(q[0], q[1] + e, q[2]); C.push(.01, .01, .01); } I.push(o, o + 1, o + 2, o, o + 2, o + 3, o, o + 2, o + 1, o, o + 3, o + 2); };
