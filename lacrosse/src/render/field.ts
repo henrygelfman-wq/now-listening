@@ -60,13 +60,13 @@ export function makeField(home: TeamDef, turf: Turf, blades = 0): Field {
   };
   m.addEventListener('dispose', () => U.uP.value.dispose());
   const M = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), m); M.rotation.x = -Math.PI / 2; M.receiveShadow = true; let B: THREE.Mesh | null = null; const look = { value: new THREE.Vector3() }, time = { value: 0 };
-  if (blades) {
+  if (blades && turf.snow < 0.3) {
     const g = new THREE.InstancedBufferGeometry(), R = 26; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.55, 0.55, 0, 0.55, 0.55, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 4]); const S = new Float32Array(blades * 4); for (let i = 0; i < blades; i++) S.set([Math.random() * R, Math.random() * R, Math.random(), Math.random()], i * 4); g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.instanceCount = blades;
     const bm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); bm.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, { uLook: look, uTime: time }); s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 aS; varying vec3 vG; uniform vec3 uLook; uniform float uTime; ${TURF_GLSL}\nvoid main() {`).replace('#include <begin_vertex>', `
-        const float R = ${R.toFixed(1)}; vec2 w = mod(aS.xy - uLook.xz, R) - R * .5 + uLook.xz; float cover; vec4 tf = turf(w, .02, cover); float dl = distance(vec3(w.x, 0., w.y), uCam), k = (1. - smoothstep(9., 15., dl)) * (1. - smoothstep(R * .36, R * .5, length(w - uLook.xz))) * step(.12, cover);
+        const float R = ${R.toFixed(1)}; vec2 w = mod(aS.xy - uLook.xz, R) - R * .5 + uLook.xz; float cover; vec4 tf = turf(w, .02, cover); float dl = distance(vec3(w.x, 0., w.y), uCam), k = (1. - smoothstep(7., 12., dl)) * (1. - smoothstep(R * .36, R * .5, length(w - uLook.xz))) * step(.12, cover);
         float h = (.028 + .030 * aS.z * aS.z) * k * clamp(cover + .15, 0., 1.), a = aS.w * 6.283, wd = (.0024 + .0018 * aS.z) * (1. + dl * .16); vec2 dr = vec2(cos(a), sin(a)); float sway = sin(uTime * 1.7 + w.x * .6 + w.y * .4) * .35 + sin(uTime * 4.1 + w.x * 2.) * .12; float t = position.y;
-        vec2 bend = (dr.yx * vec2(1., -1.) * (.35 + .5 * aS.z) + vec2(sway, sway * .4)) * h * t * t; vec3 transformed = vec3(w.x + dr.x * position.x * wd * step(.001, k) + bend.x, h * t, w.y + dr.y * position.x * wd * step(.001, k) + bend.y); vG = tf.rgb * mix(.66, 1.22, t) * (.8 + .4 * aS.z);`);
+        vec2 bend = (dr.yx * vec2(1., -1.) * (.35 + .5 * aS.z) + vec2(sway, sway * .4)) * h * t * t; vec3 transformed = vec3(w.x + dr.x * position.x * wd * step(.001, k) + bend.x, h * t, w.y + dr.y * position.x * wd * step(.001, k) + bend.y); vG = tf.rgb * mix(1.05, mix(.72, 1.25, t) * (.85 + .4 * aS.z), smoothstep(0., .7, k));`);
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vG;\nvoid main() {').replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
     B = new THREE.Mesh(g, bm); B.frustumCulled = false; B.receiveShadow = true;
   }
