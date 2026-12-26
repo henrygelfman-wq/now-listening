@@ -29,7 +29,7 @@ vec4 turf(vec2 p, float aa, out float cover) {
   float inF = 1. - smoothstep(0., .5, rbox(p, vec2(58., 35.5), 2.));
   // Mown bands look lighter or darker depending on which way the blades lean from the viewer.
   float sx = smoothstep(-.12, .12, sin(p.x * 3.14159 / 5.) / max(.12, aa * 1.6)) * 2. - 1., sz = smoothstep(-.12, .12, sin(p.y * 3.14159 / 5.) / max(.12, aa * 1.6)) * 2. - 1.; vec2 v = normalize(p - uCam.xz);
-  float lean = sx * (.55 + .45 * abs(v.y)) * .75 + sz * .3 * abs(v.x); vec3 g = mix(uA, uB, clamp(.5 + lean * .42 + (n1.r - .5) * .7, 0., 1.)); vec3 c = mix(uO * (.8 + .4 * n1.r), g, inF);
+  float lean = sx * (.55 + .45 * abs(v.y)) * .75 + sz * .3 * abs(v.x); vec3 g = mix(uA, uB, clamp(.5 + lean * .42 + (n1.r - .5) * .7, 0., 1.)); vec3 c = mix(uO * (1.25 + .5 * n1.r), g, inF);
   c = mix(c, c * vec3(1.2, 1.08, .72), smoothstep(.5, .78, n2.r) * .32); vec3 n5 = texture2D(uN, p / vec2(3.7, 5.1) + n2.rg * .1).rgb; c *= .5 + .2 * n2.g + .3 * n3.b + .24 * n4.b + .36 * n5.b; c = mix(c, c * vec3(.86, .97, 1.04), smoothstep(.45, .7, n5.g) * .5);
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .74) * vec3(.82, .70, .56);
   float wr = max(1. - smoothstep(1.2, 5.2, length(vec2(abs(p.x) - 38.3, p.y * .8)) + n2.r * 3.4), 1. - smoothstep(.2, 3.2, length(p) + n2.r * 3.)); wr *= .75 + .7 * n3.g; c = mix(c, uW * (.6 + .6 * n3.b + .2 * n4.g), clamp(wr, 0., 1.) * .78 * step(uK.y, .5)); cover -= wr * .8;
@@ -58,6 +58,7 @@ export function makeField(home: TeamDef, turf: Turf, blades = 0): Field {
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vW; ${TURF_GLSL}\nvoid main() {`).replace('#include <color_fragment>', 'vec2 p = vW.xz; float aa = max(length(fwidth(p)) * .7, .012), cover; vec4 tf = turf(p, aa, cover); diffuseColor.rgb = tf.rgb;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tf.a;')
       .replace('#include <normal_fragment_maps>', '{ float e = 1. - smoothstep(.02, .1, aa); vec3 a = texture2D(uN, p / 1.1).rgb - .5, b = texture2D(uN, p / .31).rgb - .5; vec2 d = (a.gb * .35 + b.bg * .5) * e + (texture2D(uN, p / 7.).gb - .5) * .14; normal = normalize(normal + mat3(viewMatrix) * vec3(d.x, 0., d.y)); }');
   };
+  m.addEventListener('dispose', () => U.uP.value.dispose());
   const M = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), m); M.rotation.x = -Math.PI / 2; M.receiveShadow = true; let B: THREE.Mesh | null = null; const look = { value: new THREE.Vector3() }, time = { value: 0 };
   if (blades) {
     const g = new THREE.InstancedBufferGeometry(), R = 26; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.55, 0.55, 0, 0.55, 0.55, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 4]); const S = new Float32Array(blades * 4); for (let i = 0; i < blades; i++) S.set([Math.random() * R, Math.random() * R, Math.random(), Math.random()], i * 4); g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.instanceCount = blades;

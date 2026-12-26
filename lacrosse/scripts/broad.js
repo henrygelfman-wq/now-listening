@@ -1,0 +1,2 @@
+const out=[]; for (const [v,w] of (window.VV ?? [['campus','clear'],['woods','overcast'],['coast','clear'],['night','rain'],['snow','snow'],['championship','clear']]) .slice(A,B)) { const G=start({venue:v,seed:9,weather:w}); const m=G.m; for(let i=0;i<60*90;i+=2){ step(G,2); if(i>1500 && m.flow==='play' && m.ball.holder>=0 && Math.abs(m.ball.x)>24) break; } draw(G,1/60,40); snap(); out.push(v+" "+JSON.stringify(T.perf())); }
+return out.join("\n"); 
