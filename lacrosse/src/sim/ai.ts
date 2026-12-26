@@ -189,7 +189,9 @@ export class TeamAI {
     if (!busy && !driving && this.phase === 'settled' && !this.human(h) && m.time - this.lastPick > 9 && m.possT > 5 && m.rng.chance(0.025)) { const q = act.filter(p => p !== h && !this.human(p) && dist(p, h) < 14).sort((a, e) => dist(a, h) - dist(e, h))[0]; if (q) { const br = this.br[this.i(q)]; br.task = 'pick'; br.taskT = 3.4; this.lastPick = m.time; } }
   }
   private planPick(p: Player, h: Player, br: Brain, gx: number) {
-    const m = this.m, [o, od] = m.nearestOpp(h); if (!o || od > 6 || m.ball.holder !== h.id) { br.task = ''; return; } const gdx = gx - h.x, gdz = -h.z, gd = hyp(gdx, gdz) || 1, side = Math.sign((p.x - h.x) * -gdz + (p.z - h.z) * gdx) || 1; const lx = -gdz / gd * side, lz = gdx / gd * side;
+    const m = this.m, [o, od] = m.nearestOpp(h); if (!o || m.ball.holder !== h.id || (od > 6 && !this.human(h))) { br.task = ''; return; } const gdx = gx - h.x, gdz = -h.z, gd = hyp(gdx, gdz) || 1, side = Math.sign((p.x - h.x) * -gdz + (p.z - h.z) * gdx) || 1;
+    // A called pick with the defender sagging: come across and wait beside the ball rather than ignoring the call.
+    if (od > 6) { this.set(p, h.x + gdx / gd * 2.6 - gdz / gd * side * 1.6, h.z + gdz / gd * 2.6 + gdx / gd * side * 1.6, 'pick', dist(p, h) > 5, 1); return; } const lx = -gdz / gd * side, lz = gdx / gd * side;
     const x = o.x + lx * 0.95 + gdx / gd * 0.1, z = o.z + lz * 0.95 + gdz / gd * 0.1; this.set(p, x, z, 'pick', hyp(p.x - x, p.z - z) > 3, 1, false, heading(o.x - p.x, o.z - p.z)); if (hyp(p.x - gx, p.z) < FIELD.crease + 0.6) { br.task = ''; return; }
     if (hyp(p.x - x, p.z - z) < 0.8) { // set: the dodger runs his man into it, then the picker rolls
       const hb = this.br[this.i(h)]; if (!this.human(h) && hb.mode !== 'shoot') { hb.mode = 'drive'; hb.modeT = 0; hb.side = side * m.dir[this.t]; } if (br.taskT > 0.9) br.taskT = 0.9; if (br.taskT < 0.2) { br.task = 'roll'; br.taskT = 1.4; br.tx = gx - m.dir[this.t] * 4.4; br.tz = clamp(p.z * 0.35, -2.5, 2.5); } }
