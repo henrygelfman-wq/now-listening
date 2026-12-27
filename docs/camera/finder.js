@@ -32,13 +32,13 @@ export function saliency({ data, width: w, height: h }) {
 }
 
 // subjects: [{name, score, x, y, w, h, face?:{x,y}}] in frame pixels. Returns crops, best first.
-export function suggest(sal, subjects, W, H, aspect, count = 3) {
-  const bw = Math.min(W, H * aspect), maxZ = clamp(bw / 460, 1.5, 4.5);
+export function suggest(sal, subjects, W, H, aspect, count = 3, lens = 1) { // lens: how many times closer the camera itself can go
+  const bw = Math.min(W, H * aspect), digital = clamp(bw / 460, 1.5, 4.5), maxZ = lens > 1.15 ? Math.max(digital, lens * 1.3) : digital, soft = Math.max(3, lens);
   const subs = subjects.map(s => {
     const x = clamp(s.x, 0, W), y = clamp(s.y, 0, H), w = clamp(s.x + s.w, 0, W) - x, h = clamp(s.y + s.h, 0, H) - y;
     const mid = 1 - .45 * Math.min(1, Math.hypot((x + w / 2) / W - .5, (y + h / 2) / H - .5) * 1.6);
     return { ...s, x, y, w, h, weight: interest(s.name) * s.score * mid * Math.pow(w * h / (W * H), .3) };
-  }).filter(s => s.w * s.h > W * H * .002).sort((a, b) => b.weight - a.weight);
+  }).filter(s => s.w * s.h > W * H * (s.chosen ? .00005 : lens > 2 ? .0008 : .002)).sort((a, b) => b.weight - a.weight);
   const alive = n => kind(n) !== 'subject', lead = subs[0]; // commit to people or animals over things nearby
   const main = subs.filter(s => s === lead || (s.weight > .6 * lead.weight && (!alive(lead.name) || kind(s.name) === kind(lead.name)))).slice(0, 5), all = main.reduce((a, s) => a + s.weight, 0);
   const near = subs.filter(s => !main.includes(s) && alive(s.name) && s.score > .4); // others who shouldn't be sliced by the edge
@@ -81,13 +81,15 @@ export function suggest(sal, subjects, W, H, aspect, count = 3) {
     const third = Math.max(bell(px - 1 / 3, .05), bell(px - 2 / 3, .05)), centre = bell(px - .5, .05);
     const one = main.length === 1, px1 = Math.max(third, (one ? .93 : 1.1) * centre), py1 = people ? bell(py - .36, .07) : bell(py - .54, .09);
     const head = (u[1] - y) / h; // breathing room above
-    const s = 2.6 * keep + .8 * px1 + .7 * py1 + 1.5 * bell(fill - .78, .15) + .5 * Math.min(1, (z - 1) / .5) + .5 * inside - .25 * busyEdge - 1.1 * Math.min(1.5, sliced) - (head < .04 && u[1] > 2 ? .8 : 0) - .2 * Math.max(0, z - 3);
+    const s = 2.6 * keep + .8 * px1 + .7 * py1 + 1.5 * bell(fill - .78, .15) + .5 * Math.min(1, (z - 1) / .5) + .5 * inside - .25 * busyEdge - 1.1 * Math.min(1.5, sliced) - (head < .04 && u[1] > 2 ? .8 : 0) - .2 * Math.max(0, z - soft);
     return { s, third: third > centre, keep, on: px > .1 && px < .9 && py > .1 && py < .9 };
   };
   for (const z of sizes) {
     const w = bw / z, h = w / aspect, nx = Math.max(1, Math.ceil((W - w) / (w * .05))), ny = Math.max(1, Math.ceil((H - h) / (h * .05)));
+    if (z > 3 && !main.length && z > digital) break;
+    const cx = main.length ? main[0].x + main[0].w / 2 : 0, cy = main.length ? main[0].y + main[0].h / 2 : 0;
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
-      const x = (W - w) * i / nx, y = (H - h) * j / ny;
+      const x = (W - w) * i / nx, y = (H - h) * j / ny; if (z > 3 && main.length && (Math.abs(x + w / 2 - cx) > w * .6 || Math.abs(y + h / 2 - cy) > h * .6)) continue; // far in, only look around the subject
       out.push({ x, y, w, h, z, ...judge(x, y, w, h, z) });
     }
   }
