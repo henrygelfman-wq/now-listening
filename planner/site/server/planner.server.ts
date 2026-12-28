@@ -38,10 +38,10 @@ export async function readData(request: Request) {
     ]);
   let [rev, docs] = await load();
   if (!rev.results.length) {
-    // First visit: hand over the planner that was moved here from the earlier version.
+    // First visit. Only the very first account receives the planner that was moved here from the earlier version.
     await db.batch([
       db.prepare("INSERT OR IGNORE INTO revs (user_id, rev) VALUES (?, 1)").bind(me.id),
-      db.prepare("UPDATE docs SET user_id = ?, rev = 1 WHERE user_id = 'import'").bind(me.id),
+      db.prepare("UPDATE docs SET user_id = ?, rev = 1 WHERE user_id = 'import' AND (SELECT COUNT(*) FROM revs) = 1").bind(me.id),
     ]);
     [rev, docs] = await load();
   }
