@@ -126,6 +126,13 @@ export class Rider {
     this.cur = { ...o };
   }
 
+  // see-through copy that shares the main rider's clothes
+  ghostOf(r) {
+    const mat = this.gm ||= new T.MeshBasicMaterial({ color: 0x1f8fff, transparent: true, opacity: 0.45, depthWrite: false }); for (const k in this.meshes) this.body.remove(this.meshes[k]); this.meshes = {};
+    for (const k in r.meshes) { const m = new T.SkinnedMesh(r.meshes[k].geometry, mat); m.bind(this.sk, new T.Matrix4()); m.frustumCulled = false; this.body.add(m); this.meshes[k] = m; }
+    this.deck.forEach((m, i) => { m.geometry = r.deck[i].geometry; }); this.boardG.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } });
+  }
+
   // sim -> pose. o: {menu}
   update(sim, dt, o = {}) {
     const s = this.s, m = sim.mode, sp = sim.speed, sw = sim.sw * (m === 'air' ? sim.takeSw * sim.sw : 1), t = sim.t, tgt = {}; const set = (k, v, w = 13, z = 0.85) => tgt[k] = [v, w, z];
@@ -151,7 +158,8 @@ export class Rider {
     const lift = m === 'air' || m === 'crash' || m === 'buried' ? 0.62 : 0; this.lift = damp(this.lift || 0, lift, lift ? 30 : 12, dt); const up = V(0, 1, 0).applyQuaternion(sim.q), ref = V(0, 1, 0).applyQuaternion(sim.B); this.g.quaternion.copy(sim.q); this.g.position.copy(sim.p).addScaledVector(m === 'air' ? ref : up, m === 'air' ? this.lift : 0).addScaledVector(up, m === 'air' ? -this.lift : 0);
     if (m === 'crash') { const k = smooth(0.35, 0.9, sim.crashT) ; this.g.position.y += 0.35 * (1 - k * 0.4); }
     if (m === 'rail') this.g.position.addScaledVector(V(0, 0, -1).applyQuaternion(sim.q), sim.railOff * sim.sw).y += Math.abs(sim.blunt) * 0.03; this.bl = damp(this.bl || 0, sim.butter ? 1 : 0, 12, dt);
-    const e = s.edge[0]; this.body.rotation.set(0, 0, -e); this.body.position.set(Math.sign(e) * 0.12 * (1 - Math.cos(e)), Math.abs(Math.sin(e)) * 0.125 * (m === 'ground' ? 1 : 0) - (m === 'ground' ? 0.012 : 0) + this.bl * 0.15, 0); this.g.updateMatrixWorld(true);
+    const cs = sim.c, ss = -sim.p.z, onR = m === 'ground' && cs.kickers.some(k => cs.rampAt(k, sim.p.x, ss) > 0.02); this.ramp = damp(this.ramp || 0, onR ? 0.05 : 0, 25, dt);
+    const e = s.edge[0]; this.body.rotation.set(0, 0, -e); this.body.position.set(Math.sign(e) * 0.12 * (1 - Math.cos(e)), Math.abs(Math.sin(e)) * 0.125 * (m === 'ground' ? 1 : 0) + (m === 'ground' ? 0.01 + this.ramp : 0) + this.bl * 0.15, 0); this.g.updateMatrixWorld(true);
   }
   pose(s) {
     const g = k => s[k][0], B = new T.Matrix4(), out = (n, o, dir, pole) => { const b = this.bones[NAMES.indexOf(n)]; frame(o, dir, pole, B); b.matrix.multiplyMatrices(B, BONES[n].inv); b.matrixWorldNeedsUpdate = true; };
