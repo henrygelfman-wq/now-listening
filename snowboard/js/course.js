@@ -1,11 +1,13 @@
 // Terrain as a pure function: the mesh, the physics and the props all read the same height().
 import { clamp, lerp, smooth, noise, fbm, rng, hash } from './util.js';
 
+const EMPTY = [], NONE = new Map();
 export class Course {
   constructor(def) {
     this.def = def;
     const b = def.build();
     this.cliffs = b.cliffs; this.jumps = b.jumps; this.rails = b.rails;
+    this.iC = this.index(this.cliffs, c => [c.s - 26, c.s + 60]); this.iJ = this.index(this.jumps, j => [j.s - 26, j.s + j.gap + j.land]); this.iK = NONE;
     this.gates = []; this.lamps = [];
     const p = this.path = s => def.powder && !def.avalanche && !def.open ? 13 * Math.sin(s / 47) + 6 * Math.sin(s / 19 + 1) : 0;
     for (const j of this.jumps) if (j.onPath) j.u = p(j.s);
@@ -15,6 +17,7 @@ export class Course {
     // small run-in ramps for rails
     this.ramps = this.rails.filter(r => r.type !== 'log' || r.h > 0.3).map(r => ({ s: r.s0 - 0.1, u: r.u, w: 2.6, len: 5, h: r.h + 0.04, small: true }));
     this.kickers = [...this.jumps, ...this.ramps].sort((a, b) => a.s - b.s);
+    this.iK = this.index(this.kickers, k => [k.s - k.len, k.s]);
     for (const r of this.rails) {
       const n = r.type === 'rainbow' ? 12 : r.type === 'kink' ? 3 : 1;
       r.pts = [];
@@ -26,7 +29,7 @@ export class Course {
         r.pts.push([x + (this.cx(r.s1) - this.cx(r.s0)) * t, y, -s]);
       }
     }
-    this.letters = this.placeLetters();
+    this.letters = def.noLetters ? [] : this.placeLetters();
   }
   // six letters down the run: over jumps, along rails, on the pipe walls or out on the snow
   placeLetters() {
@@ -41,6 +44,7 @@ export class Course {
       return { ch, s, x, y, i };
     });
   }
+  index(l, f) { const m = new Map(); for (const o of l) { const [a, b] = f(o); for (let i = Math.floor(a / 40); i <= Math.floor(b / 40); i++) m.has(i) ? m.get(i).push(o) : m.set(i, [o]); } return m; } // what can matter near s
   cx(s) { const d = this.def; return d.wander * (Math.sin(s / 210 + d.seed) - Math.sin(d.seed)) * smooth(0, 160, s); }
 
   terrain(x, s) {
@@ -61,14 +65,14 @@ export class Course {
       if (e > 60) y -= 0.3 * d.bank * (e - 60) * smooth(60, 260, e);
       y += Math.min(e, 6) / 6 * 0.5 * noise(x / 5, s / 5, 8);
     }
-    for (const c of this.cliffs) {
+    const ib = Math.floor(s / 40); for (const c of this.iC.get(ib) || EMPTY) {
       const k = s - c.s; if (k < -26 || k > 60) continue;
       const wob = 3.5 * noise(x / 8, c.s, 4) + 1.2 * noise(x / 2.6, c.s, 5);
       const kk = k - wob, m = 1 - smooth(c.w * 0.7, c.w, au);
       const lift = smooth(-26, -1, kk) * c.d;
       y += m * (kk < 0 ? lift : kk < 1.8 ? lerp(c.d, c.d * 0.22, smooth(0, 1.8, kk)) : c.d * 0.22 * (1 - smooth(1.8, 40, kk)));
     }
-    for (const j of this.jumps) {
+    for (const j of this.iJ.get(ib) || EMPTY) {
       const k = s - j.s; if (k < -26 || k > j.gap + j.land) continue;
       const m = 1 - smooth(j.w * 0.5 + 5, j.w * 0.5 + 14, Math.abs(u - j.u)); if (!m) continue;
       y += m * j.bump * (k < j.gap ? smooth(-26, j.gap, k) : 1 - smooth(j.gap, j.gap + j.land, k));
@@ -95,7 +99,7 @@ export class Course {
   }
   height(x, s) {
     let y = this.terrain(x, s);
-    for (const k of this.kickers) { if (k.s < s) continue; if (k.s - k.len > s) { if (k.s - 14 > s) break; continue; } y += this.rampAt(k, x, s); }
+    for (const k of this.iK.get(Math.floor(s / 40)) || EMPTY) { if (k.s < s || k.s - k.len > s) continue; y += this.rampAt(k, x, s); }
     return y;
   }
   normal(x, s, o, e = 0.18) {

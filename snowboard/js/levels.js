@@ -26,7 +26,7 @@ export const LEVELS = [
     },
   },
   {
-    id: 'switchyard', name: 'Switchyard Park', kind: 'Slopestyle park', time: '16:20, golden hour', temp: '-4°',
+    id: 'switchyard', track: 'drive', name: 'Switchyard Park', kind: 'Slopestyle park', time: '16:20, golden hour', temp: '-4°',
     blurb: 'Rails up top, then a five-pack of kickers that keeps getting bigger.',
     length: 1650, slope: 0.27, half: 20, wander: 8, roll: 0.3, rough: 0.03, groom: 1, bank: 0.8, treeline: 25, treeDensity: 0.6, seed: 23, spin: 2.1,
     sun: [-0.72, 0.3, -0.52], sunCol: 0xffc07a, sunI: 3.9, skyCol: 0x8fb0dd, gndCol: 0xb7b4c6, hemiI: 1.05, exposure: 0.98,
@@ -48,7 +48,7 @@ export const LEVELS = [
     },
   },
   {
-    id: 'blackfir', name: 'Blackfir Woods', kind: 'Backcountry trees', time: '14:05, storm day', temp: '-13°',
+    id: 'blackfir', noRace: true, name: 'Blackfir Woods', kind: 'Backcountry trees', time: '14:05, storm day', temp: '-13°',
     blurb: 'Forty centimetres overnight. Thread the firs, hit pillows, ride fallen logs.',
     length: 1650, slope: 0.31, half: 30, wander: 40, roll: 1.5, rough: 0.55, groom: 0, bank: 0.8, treeline: 0, treeDensity: 1, seed: 37, spin: 3.6,
     sun: [0.3, 0.75, -0.55], sunCol: 0xf2f4f6, sunI: 2.0, skyCol: 0xc3ced9, gndCol: 0x8f9dab, hemiI: 1.75, exposure: 1.06,
@@ -64,7 +64,7 @@ export const LEVELS = [
     },
   },
   {
-    id: 'nightshift', name: 'Nightshift Pipe', kind: 'Superpipe', time: '21:30, floodlit', temp: '-11°',
+    id: 'nightshift', track: 'synth', noRace: true, name: 'Nightshift Pipe', kind: 'Superpipe', time: '21:30, floodlit', temp: '-11°',
     blurb: 'A 22-foot superpipe under the lights. Pump the walls, boost, repeat.',
     length: 1000, slope: 0.3, half: 16, wander: 0, roll: 0, rough: 0, groom: 1, bank: 0.7, treeline: 30, treeDensity: 0.7, seed: 53, spin: 5.0,
     sun: [-0.4, 0.62, -0.5], sunCol: 0xa9c4f5, sunI: 0.55, skyCol: 0x34507e, gndCol: 0x2b3a56, hemiI: 0.75, exposure: 1.05,
@@ -74,7 +74,7 @@ export const LEVELS = [
     build() { return { jumps: [], rails: [], cliffs: [] }; },
   },
   {
-    id: 'colossus', name: 'Colossus Face', kind: 'Avalanche run', time: '07:15, first light', temp: '-19°',
+    id: 'colossus', track: 'heavy', noRace: true, noDuel: true, name: 'Colossus Face', kind: 'Avalanche run', time: '07:15, first light', temp: '-19°',
     blurb: 'The whole face lets go behind you. Stay fast, stay up, stay ahead of it.',
     length: 2300, slope: 0.4, half: 34, wander: 46, roll: 2.6, rough: 0.35, groom: 0, bank: 1.5, treeline: 9999, treeDensity: 0, seed: 71, spin: 0.9,
     sun: [0.42, 0.27, -0.86], sunCol: 0xff9a68, sunI: 4.0, skyCol: 0x8fa3d6, gndCol: 0xa79fbe, hemiI: 1.15, exposure: 0.98,
@@ -89,7 +89,7 @@ export const LEVELS = [
     },
   },
   {
-    id: 'skyhook', name: 'Skyhook Line', kind: 'Mega jump line', time: '11:30, high noon', temp: '-6°',
+    id: 'skyhook', track: 'drive', name: 'Skyhook Line', kind: 'Mega jump line', time: '11:30, high noon', temp: '-6°',
     blurb: 'Six huge jumps in a row, each one bigger. More air than anywhere else.',
     length: 1750, slope: 0.33, half: 19, wander: 5, roll: 0.15, rough: 0.02, groom: 1, bank: 1.2, treeline: 34, treeDensity: 0.35, seed: 91, spin: 1.4,
     sun: [-0.45, 0.72, -0.5], sunCol: 0xfff4e2, sunI: 3.6, skyCol: 0x8fbdf5, gndCol: 0xcad9ec, hemiI: 1.2, exposure: 0.98,
@@ -99,7 +99,7 @@ export const LEVELS = [
     build() { return { cliffs: [], rails: [], jumps: [0, 1, 2, 3, 4, 5].map(i => jump(190 + i * 248, { h: 2.5 + i * 0.27, len: 10 + i * 0.7, w: 11, gap: 12 + i * 2, land: 40 + i * 4, bump: 5 + i * 1.1 })) }; },
   },
   {
-    id: 'slush', name: 'Slush Garden', kind: 'Spring rail park', time: '18:40, last lap', temp: '+5°',
+    id: 'slush', track: 'sun', name: 'Slush Garden', kind: 'Spring rail park', time: '18:40, last lap', temp: '+5°',
     blurb: 'Soft spring snow and thirty rails. Link them without touching the ground.',
     length: 1500, slope: 0.24, half: 21, wander: 6, roll: 0.2, rough: 0.05, groom: 0.5, bank: 0.7, treeline: 24, treeDensity: 0.8, seed: 113, spin: 2.9,
     sun: [0.66, 0.24, -0.6], sunCol: 0xff9f7a, sunI: 3.8, skyCol: 0xa79ad6, gndCol: 0xc7a9b4, hemiI: 1.15, exposure: 0.98,
@@ -118,7 +118,7 @@ export const LEVELS = [
     },
   },
   {
-    id: 'moon', name: 'Moonshadow', kind: 'Night backcountry', time: '23:50, full moon', temp: '-16°',
+    id: 'moon', track: 'synth', name: 'Moonshadow', kind: 'Night backcountry', time: '23:50, full moon', temp: '-16°',
     blurb: 'Untouched powder under a full moon. Pillow drops, big cliffs, nobody else out.',
     length: 2000, slope: 0.35, half: 28, wander: 42, roll: 2.2, rough: 0.4, groom: 0, bank: 1.1, treeline: 14, treeDensity: 0.7, seed: 131, spin: 5.6,
     sun: [0.36, 0.55, -0.7], sunCol: 0xbcd4ff, sunI: 1.9, skyCol: 0x4a6aa5, gndCol: 0x42557e, hemiI: 0.95, exposure: 1.12,
@@ -132,7 +132,61 @@ export const LEVELS = [
       return { cliffs: c, jumps: j, rails: [380, 900, 1420].map(s => rail(s, 15, { u: (q() - 0.5) * 14, type: 'log' })) };
     },
   },
+  {
+    id: 'backstreet', name: 'Backstreet', kind: 'City street, after hours', time: '01:15, fresh snow', temp: '-7°',
+    blurb: 'The plows gave up. Handrails, ledges and rooftop-height kickers through the middle of town.',
+    length: 1500, slope: 0.2, half: 11, wander: 0, roll: 0.12, rough: 0.05, groom: 0.35, bank: 0, treeline: 9999, treeDensity: 0, seed: 151, spin: 0.7,
+    sun: [0.3, 0.7, -0.5], sunCol: 0x9db4e6, sunI: 0.5, skyCol: 0x3c4a78, gndCol: 0x5a4256, hemiI: 0.85, exposure: 1.12,
+    sky: { top: 0x070a1a, mid: 0x181c3a, hor: 0x54385a, cloud: 0.5, night: 1 }, haze: 0x35294a, hazeSun: 0x4a3a60, hazeD: 0.0021, sea: -400, wind: 0.1, snowfall: 0.45,
+    lamps: true, city: true, walls: true, park: true, noScatter: true, track: 'synth',
+    goals: [{ t: 'score', n: 20000 }, { t: 'rails', n: 6 }, { t: 'combo', n: 5 }, { t: 'trick', re: 'Boardslide|Lipslide', label: 'Land a boardslide or lipslide' }, { t: 'letters', n: 6 }],
+    build() {
+      const R = [], J = []; let k = 0;
+      for (let s = 95; s < 1390; s += 118) { k++;
+        if (k % 4 === 0) { J.push(jump(s + 22, { h: 2.3 + k * 0.06, len: 9, w: 9, gap: 10 + k * 0.4, land: 34, bump: 4 })); continue; }
+        if (k % 4 === 1) R.push(rail(s, 17, { u: -4.5, type: 'kink', h: 0.7 }), rail(s, 17, { u: 4.5, type: 'box', h: 0.6 }), rail(s + 34, 13, { u: 0, type: 'rail', h: 0.6 }));
+        if (k % 4 === 2) R.push(rail(s, 24, { u: 0, type: 'rail', h: 0.85 }), rail(s + 6, 15, { u: 7, type: 'box' }), rail(s + 6, 15, { u: -7, type: 'box' }));
+        if (k % 4 === 3) R.push(rail(s, 15, { u: 4.5, type: 'rainbow' }), rail(s, 15, { u: -4.5, type: 'rail' }), rail(s + 32, 13, { u: 0, type: 'box' }));
+      }
+      return { jumps: J, rails: R, cliffs: [] };
+    },
+  },
+  {
+    id: 'cinder', name: 'Cinder Cone', kind: 'Live volcano', time: '19:50, last glow', temp: '-3°',
+    blurb: 'Snow on a volcano that has not finished yet. Big natural drops between rivers of lava.',
+    length: 2000, slope: 0.36, half: 23, wander: 36, roll: 2, rough: 0.28, groom: 0.2, bank: 1.25, treeline: 9999, treeDensity: 0, seed: 173, spin: 3.1,
+    sun: [-0.5, 0.2, -0.84], sunCol: 0xffa07c, sunI: 2.0, skyCol: 0x7c8fd0, gndCol: 0x7a6a8c, hemiI: 1.5, exposure: 1.0,
+    sky: { top: 0x151a3c, mid: 0x463a66, hor: 0xd9684a, cloud: 0.75 }, haze: 0x5e4a68, hazeSun: 0xe87a50, hazeD: 0.0006, sea: -170, wind: 0.35, snowfall: 0.35,
+    lava: true, rocks: 1, track: 'heavy',
+    goals: [{ t: 'score', n: 25000 }, { t: 'air', n: 3 }, { t: 'speed', n: 105 }, { t: 'trick', re: 'Superman|Helicopter|Iron Cross', label: 'Land a signature move' }, { t: 'letters', n: 6 }],
+    build() {
+      const c = [], j = [], q = rng(33);
+      for (let s = 330; s < 1850; s += 300) c.push({ s, d: 4 + q() * 4.5, u: 0, w: 70 });
+      for (let s = 170, i = 0; s < 1850; s += 300, i++) j.push(jump(s, { u: (q() - 0.5) * 12, h: 2.3 + i * 0.16, len: 9 + i * 0.4, w: 9, gap: 11 + i * 1.3, land: 36 + i * 2, bump: 4.5 + i * 0.5 }));
+      return { cliffs: c, jumps: j, rails: [430, 1030, 1630].map((s, i) => rail(s, 16, { u: i % 2 ? 7 : -7, type: 'log' })) };
+    },
+  },
 ];
+
+// Endless: twelve kilometres that change every run. The clock only refills at checkpoints and with tricks.
+export function endlessLevel(seed) {
+  const m = LEVELS.find(l => l.id === ['kestrel', 'switchyard', 'slush', 'skyhook'][seed % 4]);
+  return { ...m, id: 'endless', name: 'Endless', kind: 'Beat the clock', time: 'any time', temp: '-9°', endless: true, noLetters: true, noDuel: true, blurb: 'A new mountain every run that never stops. Checkpoints and tricks add seconds.', length: 12000, slope: 0.29, half: 22, wander: 30, roll: 0.9, rough: 0.1, groom: 1, bank: 1, treeline: 26, treeDensity: 0.5, seed: 300 + seed % 700, gates: false, lift: false, park: false, rocks: 1, check: 450,
+    goals: [{ t: 'dist', n: 1500 }, { t: 'dist', n: 3000 }, { t: 'dist', n: 6000 }, { t: 'score', n: 40000 }, { t: 'combo', n: 6 }],
+    build() {
+      const R = rng(seed + 5), c = [], j = [], r = [], T = ['rail', 'box', 'kink', 'rainbow', 'log']; let s = 120, last = '';
+      while (s < this.length - 200) {
+        const hard = Math.min(1, s / 6000), z = R(); let k = R() < 0.5 ? 'jump' : R() < 0.35 ? 'cliff' : 'rail'; if (k === last) k = k === 'jump' ? 'rail' : 'jump'; last = k;
+        if (k === 'jump') { j.push(jump(s + 20, { u: (R() - 0.5) * 12, h: 2 + (z + hard) * 0.8, len: 9 + z * 2 + hard, w: 9, gap: 9 + (z + hard) * 5, land: 32 + z * 12, bump: 3 + (z + hard) * 2.6 })); s += 120 + z * 40; }
+        else if (k === 'cliff') { c.push({ s: s + 28, d: 3 + z * 3 + hard, u: 0, w: 60 }); s += 125; }
+        else { const o = (R() - 0.5) * 6; for (const u of z < 0.5 ? [-5, 5] : [-9, 0, 9]) r.push(rail(s, 13 + Math.floor(R() * 9), { u: u + o, type: T[Math.floor(R() * 5)] })); s += 78; }
+      }
+      return { cliffs: c, jumps: j, rails: r };
+    } };
+}
+// Ride School: a gentle slope with a jump and a box in turn, as many times as it takes.
+export const SCHOOL = { ...LEVELS[0], id: 'school', name: 'Ride School', noLetters: true, school: true, length: 9000, slope: 0.24, half: 20, wander: 10, roll: 0.1, rough: 0.03, gates: false, lift: false, seed: 19, treeDensity: 0.7, goals: [],
+  build() { const j = [], r = []; for (let s = 330; s < 8800; s += 170) { j.push(jump(s, { h: 2.6, len: 10, w: 12, gap: 13, land: 38, bump: 5.5 })); r.push(rail(s + 88, 20, { type: 'box', h: 0.5 })); } return { jumps: j, rails: r, cliffs: [] }; } };
 
 // A fresh line every calendar day: same for everyone, built from the date.
 export function dailyLevel(day) {
@@ -150,10 +204,10 @@ export function dailyLevel(day) {
       return { cliffs: c, jumps: j, rails: r };
     } };
 }
-{ const d = new Date(); LEVELS.push(dailyLevel(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())); }
+{ const d = new Date(); LEVELS.push(endlessLevel(1), dailyLevel(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())); }
 
 export const goalText = g => ({
   score: `Score ${(g.n || 0).toLocaleString('en-US')}`, gates: `Pass ${g.n} gates`, air: `${g.n} s of air in one jump`, rails: `Slide ${g.n} rails or boxes`,
   spin: `Land a ${g.n} or bigger`, near: `Skim past ${g.n} trees`, noCrash: 'Reach the bottom without a crash', pipe: `Land ${g.n} pipe airs`,
-  survive: 'Outrun the avalanche', speed: `Hit ${g.n} km/h`, letters: 'Collect S-T-E-E-Z-E', combo: `Link ${g.n} tricks in one combo`, trick: g.label,
+  survive: 'Outrun the avalanche', speed: `Hit ${g.n} km/h`, letters: 'Collect S-T-E-E-Z-E', combo: `Link ${g.n} tricks in one combo`, dist: `Ride ${(g.n / 1000).toLocaleString('en-US')} km`, sig: `Land ${g.n} signature moves`, trick: g.label,
 })[g.t];

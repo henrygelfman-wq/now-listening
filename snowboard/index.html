@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Whitefall snowboarding</title>
-<meta name="claude:search" content="Whitefall, a realistic 3D snowboarding game for phone or desktop. The player rides eight mountains, from an open groomer and slopestyle parks to a floodlit superpipe and an avalanche run, plus a new line every day. Two-thumb touch controls carve, jump, spin, flip, grab and slide rails for combo points, in the spirit of classic snowboard and extreme-sports games.">
+<meta name="claude:search" content="Whitefall, a realistic 3D snowboarding game for phone or desktop. The player rides ten mountains, from an open groomer and slopestyle parks to a floodlit superpipe, a city street at night, a live volcano and an avalanche run, plus an endless mode and a new line every day. There are downhill races, one-on-one trick battles and a Ride School tutorial. Two-thumb touch controls carve, jump, spin, flip, grab and slide rails for combo points, in the spirit of classic snowboard and extreme-sports games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Whitefall">
@@ -19,16 +19,17 @@
 <div id="load"><b>Whitefall</b><span id="loadmsg">Shaping the mountain</span><i><u id="bar"></u></i></div>
 
 <main id="menu" hidden>
-  <header><div><h1>Whitefall</h1><div id="rank"></div></div><nav><button id="bBook">Tricks</button><button id="bSet">Settings</button></nav></header>
+  <header><div><h1>Whitefall</h1><div id="rank"></div></div><nav><button id="bProg">Progress</button><button id="bSet">Settings</button></nav></header>
   <p id="inst" hidden>For full screen: tap Share, then Add to Home Screen. <button id="instX" aria-label="Hide">Got it</button></p>
   <section id="pick">
     <div id="cards" tabindex="0" aria-label="Mountains"></div>
+    <div id="modes" role="group" aria-label="Game mode"></div>
     <div id="kitrow"><button id="bBoard">Boards</button><button id="bGear">Style</button></div>
     <div id="row"><button id="prev" aria-label="Previous mountain">&#8592;</button><button id="go">Drop in</button><button id="next" aria-label="Next mountain">&#8594;</button></div>
   </section>
 </main>
 
-<div id="touch" hidden><div class="pad" id="padL"><i></i></div><div class="pad" id="padR"><i></i><span></span></div><div class="pad" id="padS"><i></i><span></span></div></div>
+<div id="touch" hidden><div class="pad" id="padL"><i></i></div><div class="pad" id="padR"><i></i><span></span></div><div class="pad" id="padS"><i></i><span></span></div><button id="sigB" hidden>Signature</button></div>
 <div id="hud" hidden>
   <div id="sc"><b id="score">0</b><small id="best"></small></div>
   <div id="prog"><i id="pr"></i><i id="av"></i></div>
@@ -38,25 +39,30 @@
   <div id="lets"></div><div id="note" role="status"></div>
   <div id="combo"><span id="cn"></span><b id="cp"></b><i><u id="ct"></u></i></div>
   <div id="pop"><b></b><span></span></div>
-  <div id="live"></div>
+  <div id="live"></div><div id="pos"></div><div id="cnt" role="status"></div><button id="skip" hidden>Skip</button>
   <div id="tip"></div>
 </div>
 
-<div id="rpBar" hidden><b id="rpName"></b><button id="rpX">Skip replay</button></div>
+<p id="rpHint" hidden>Drag to look around, pinch to zoom</p><div id="rpBar" hidden><b id="rpName"></b><div><button id="rpP">Freeze</button><button id="rpS">Save photo</button><button id="rpX">Done</button></div></div>
+<div class="sheet" id="ph" hidden><div><h2>Your photo</h2><img id="phI" alt="Your trick"><p>Press and hold the picture to save it.</p><button class="main" id="phX">Done</button></div></div>
+<div class="sheet" id="first" hidden><div><h2>First time out?</h2><p>Ride School teaches every move in about three minutes. It waits for you, and you cannot fail.</p><button class="main" id="fSchool">Start Ride School</button><button id="fSkip">Just ride</button></div></div>
+<div class="sheet" id="stats" hidden><div><h2>Progress</h2><dl id="sNum"></dl><table id="sMt"></table><h3 id="sTn"></h3><ul id="sTr" class="gl"></ul><button class="main close">Done</button></div></div>
 <div class="sheet" id="pause" hidden><div class="two"><div><h2>Paused</h2><ul id="pG" class="gl"></ul></div><div><button id="pRes" class="main">Keep riding</button><button id="pRe">Restart run</button><button id="pBook">Tricks</button><button id="pSet">Settings</button><button id="pQuit">Leave mountain</button></div></div></div>
-<div class="sheet" id="result" hidden><div class="two"><div><h2 id="rT"></h2><p id="rS"></p><ul id="rG" class="gl"></ul><div id="rX"></div></div><div><ol id="rL"></ol><button id="rPlay">Watch best trick</button><button id="rRe" class="main">Ride again</button><button id="rNext">Next mountain</button><button id="rQuit">All mountains</button></div></div></div>
+<div class="sheet" id="result" hidden><div class="two"><div><h2 id="rT"></h2><p id="rS"></p><ul id="rG" class="gl"></ul><div id="rX"></div></div><div><ol id="rL"></ol><button id="rPlay">Watch best trick</button><button id="rRe" class="main">Ride again</button><button id="rDare" hidden>Challenge a friend</button><button id="rNext">Next mountain</button><button id="rQuit">All mountains</button></div></div></div>
 <div class="sheet side" id="gear" hidden><div><div id="tabs"><button data-k="top">Tops</button><button data-k="pants">Pants</button><button data-k="head">Headwear</button><button data-k="lens">Goggles</button></div><div id="wear" class="sw"></div><p id="lockMsg" role="status"></p><button class="main close">Done</button></div></div>
 <div class="sheet side" id="boardSel" hidden><div><h2 id="bName"></h2><p id="bType"></p><div id="bStats"></div><div id="boards" class="sw"></div><button class="main close">Ride this board</button></div></div>
-<div class="sheet" id="sets" hidden><div><h2>Settings</h2><label>Sound<input type="checkbox" id="oSound"></label><label>Music<input type="checkbox" id="oMusic"></label><label>Race my best run<input type="checkbox" id="oGhost"></label><label>Landing assist<input type="checkbox" id="oAssist"></label><label>High detail<input type="checkbox" id="oHigh"></label>
+<div class="sheet" id="sets" hidden><div><h2>Settings</h2><button id="sBook">Trick book and Ride School</button><div class="seg"><span>Camera</span><div id="oCam"><button data-c="0">Close</button><button data-c="1">Normal</button><button data-c="2">Far</button></div></div><label>Sound<input type="checkbox" id="oSound"></label><label>Music<input type="checkbox" id="oMusic"></label><label>Race my best run<input type="checkbox" id="oGhost"></label><label>Left-handed controls<input type="checkbox" id="oLefty"></label><label>Landing assist<input type="checkbox" id="oAssist"></label><label>High detail<input type="checkbox" id="oHigh"></label>
   <button class="main close">Done</button></div></div>
-<div class="sheet" id="book" hidden><div><h2>Tricks</h2>
+<div class="sheet" id="book" hidden><div><h2>Tricks</h2><button id="kSchool">Practise in Ride School</button>
   <h3>Spins and flips</h3><dl><dt>Flick left thumb sideways</dt><dd>One 180 per flick. Hold it to keep spinning.</dd><dt>Flick up or down</dt><dd>Front flip or back flip. Hold for doubles and triples.</dd><dt>Flick diagonally</dt><dd>Corks, rodeos, mistys and underflips.</dd></dl>
   <h3>Grabs</h3><dl><dt>Hold Grab and slide</dt><dd>Nose, Mute, Indy, Stalefish, Tail, Japan, Melon, Method.</dd><dt>Hold Style and slide</dt><dd>Rocket Air, Crail, Truckdriver, Roast Beef, Bloody Dracula, Stiffy, Seatbelt, Cannonball.</dd><dt>Hold Style, no slide</dt><dd>Shifty.</dd><dt>Hold any grab longer</dt><dd>Tweaks it for more points.</dd></dl>
   <h3>On snow</h3><dl><dt>Hold Butter</dt><dd>Nose butter. Pull down for tail, sideways to spin. Keeps your combo going between jumps.</dd><dt>Jump out of a nose butter</dt><dd>Nollie.</dd></dl>
   <h3>Rails</h3><dl><dt>Left thumb sideways</dt><dd>Boardslide or lipslide.</dd><dt>Up or down</dt><dd>Nose press or tail press.</dd><dt>Diagonal</dt><dd>Noseslide or tailslide.</dd><dt>Tap Slides</dt><dd>Switch-up. Hold it with up or down for blunt slides.</dd></dl>
-  <h3>Score more</h3><dl><dt>Perfect pop</dt><dd>Let go of Jump right at the lip for extra height.</dd><dt>Full Flow bar</dt><dd>You go faster, jump higher and spin quicker for nine seconds.</dd></dl>
+  <h3>Score more</h3><dl><dt>Perfect pop</dt><dd>Let go of Jump right at the lip for extra height.</dd><dt>Full Flow bar</dt><dd>You go faster, jump higher and spin quicker.</dd></dl>
+  <h3>Signature moves</h3><dl><dt>Fill the Flow bar, then tap Signature in a big jump</dt><dd>Superman. Push the left thumb sideways first for a Helicopter, or up or down for an Iron Cross. Get the board back before you land.</dd></dl>
+  <h3>Racing</h3><dl><dt>Tuck and draft</dt><dd>Push up to tuck. Ride close behind a rival to slipstream past.</dd></dl>
   <h3>Halfpipe</h3><dl><dt>Flick diagonally once</dt><dd>McTwist going forward, Crippler going back.</dd><dt>Spin uphill</dt><dd>Alley-oop.</dd></dl>
-  <h3>Keyboard</h3><dl><dt>Arrows, Space, W A S D, Shift</dt><dd>Steer and rotate, jump, grab, style and butter. P pauses.</dd></dl><button class="main close">Done</button></div></div>
+  <h3>Keyboard</h3><dl><dt>Arrows, Space, W A S D, Shift</dt><dd>Steer and rotate, jump, grab, style and butter. E does a signature move. P pauses.</dd></dl><button class="main close">Done</button></div></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

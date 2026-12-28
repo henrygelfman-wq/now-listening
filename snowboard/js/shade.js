@@ -5,7 +5,7 @@ import { fbm, noise, rng, hash, clamp, smooth } from './util.js';
 export const U = {
   uSun: { value: new T.Vector3(0, 1, 0) }, uHaze: { value: new T.Color() }, uHazeSun: { value: new T.Color() }, uHazeD: { value: 0.001 }, uSea: { value: -130 },
   uTime: { value: 0 }, uRider: { value: new T.Vector4() }, uTrail: { value: null }, uSnow: { value: null }, uTracks: { value: null }, uCord: { value: null },
-  uGroom: { value: 1 }, uTracked: { value: 1 }, uLamp: { value: new T.Vector4(0, 45, 22, 0.3) }, uGlow: { value: new T.Color(1, 0.96, 0.88) }, uFlut: { value: 0 }, uCloth: { value: 0 },
+  uGroom: { value: 1 }, uTracked: { value: 1 }, uLamp: { value: new T.Vector4(0, 45, 22, 0.3) }, uGlow: { value: new T.Color(1, 0.96, 0.88) }, uFlut: { value: 0 }, uLava: { value: 0 }, uCloth: { value: 0 },
 };
 export const TRAIL = 24;
 
@@ -58,7 +58,7 @@ vec3 rockCol(vec3 p, vec3 n, out vec2 g){
 export function snowMaterial() {
   return patch(new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), {
     key: 'snow', vpars: 'attribute vec2 aU; varying vec2 vU;', vert: 'vU=aU;',
-    fpars: `varying vec2 vU; uniform sampler2D uSnow,uTracks,uCord,uTrail; uniform vec4 uRider; uniform float uGroom,uTracked; float gGlint, gRock;
+    fpars: `varying vec2 vU; uniform sampler2D uSnow,uTracks,uCord,uTrail; uniform vec4 uRider; uniform float uGroom,uTracked,uLava; float gGlint, gRock, gHot;
       float trailH(vec2 p){ vec4 t=texture2D(uTrail,p/${TRAIL}.); return t.g*.55-t.r; }` + ROCK,
     frag: /* glsl */`{
       vec3 N=normalize(vWN); float d=distance(vWP,cameraPosition); float near=smoothstep(60.,4.,d);
@@ -75,11 +75,14 @@ export function snowMaterial() {
       normal=normalize((viewMatrix*vec4(nW,0.)).xyz);
       vec3 sn=vec3(.93,.945,.965)*(1.+cav*.42)*(.955+.09*b.w); vec3 al=mix(sn*vColor.rgb,rk,gRock);
       vec3 q=vWP-uRider.xyz; al*=1.-.5*exp(-dot(q.xz,q.xz)*3.2)*uRider.w;
-      diffuseColor.rgb=al; gGlint=a.z; }`,
+      gHot=0.; if(uLava>0.){ float o=smoothstep(uLamp.z-1.,uLamp.z+9.,abs(vU.x)+(c.w-.5)*16.); vec2 q=vWP.xz*vec2(.030,.012); float r1=abs(texture2D(uSnow,q+vec2(0.,uTime*.0012)).w-.5), r2=abs(texture2D(uSnow,q*3.1+.4).w-.5); float ash=o*smoothstep(.30,.62,c.w*.5+b.w*.3+.22); diffuseColor.rgb=al=mix(al,vec3(.045,.04,.042)*(.6+b.w),ash);
+        float cr=smoothstep(.075,.012,r1)*o, cr2=smoothstep(.022,.0,r2)*o*.45; gHot=max(cr,cr2*smoothstep(.16,.03,r1)); diffuseColor.rgb*=1.-gHot*.9; }
+      diffuseColor.rgb=al*(1.-gHot*.9); gGlint=a.z; }`,
     post: /* glsl */`{ vec3 rd=normalize(vWP-cameraPosition); float d=distance(vWP,cameraPosition); float fw=pow(max(dot(rd,uSun),0.),5.);
       outgoingLight+=reflectedLight.directDiffuse*fw*.45*(1.-gRock);
       vec3 h=normalize(uSun-rd); float sp=fract(gGlint*37.+dot(rd,vec3(19.,31.,23.))*.55); float m=step(.982,gGlint)*smoothstep(.80,1.,sp)*smoothstep(26.,3.,d)*(1.-gRock);
-      outgoingLight+=m*(reflectedLight.directDiffuse*7.+vec3(.05)); }`,
+      outgoingLight+=m*(reflectedLight.directDiffuse*7.+vec3(.05));
+      if(gHot>0.) outgoingLight+=mix(vec3(1.5,.13,.02),vec3(3.8,1.15,.16),gHot*gHot)*gHot*(1.+.25*sin(uTime*1.7+vWP.z*.12)); }`,
   });
 }
 export function rockMaterial() {

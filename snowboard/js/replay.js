@@ -2,7 +2,7 @@
 import { Vector3 as V, Quaternion as Q } from '../lib/three.module.min.js';
 import { lerp } from './util.js';
 const MODES = ['ground', 'air', 'rail', 'crash', 'buried'], VEC = ['p', 'v', 'd'], QUA = ['q', 'B'];
-const SOFT = ['airT', 'tland', 'sv', 'fv', 'lean', 'skid', 'charge', 'imp', 'safeT', 'tuck', 'brake', 'crashT', 'railYaw', 'press', 'railOff', 'blunt', 'bv', 'grabT', 'flow'], HARD = ['mode', 'grab', 'sw', 'takeSw', 'bEnd', 'butter', 'railSw'];
+const SOFT = ['airT', 'tland', 'sv', 'fv', 'lean', 'skid', 'charge', 'imp', 'safeT', 'tuck', 'brake', 'crashT', 'railYaw', 'press', 'railOff', 'blunt', 'bv', 'grabT', 'flow', 'sigT'], HARD = ['mode', 'grab', 'sw', 'takeSw', 'bEnd', 'butter', 'railSw', 'sigK'];
 export const F = 9 + 8 + SOFT.length + HARD.length;
 const SCALE = new Float32Array(F).fill(100); SCALE.set([80, 25, 11]); SCALE.fill(30000, 9, 17); const qa = new Q(), qb = new Q();
 
