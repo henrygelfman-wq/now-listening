@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henry's 2027 planner</title>
+<meta name="claude:search" content="A personal 2027 planner for a student athlete, set over a live northern lights sky. Type a day in one sentence to schedule it, log workouts that light up a muscle figure, track homework, tests and GPA, water, habits, sleep, focus time and goals. Also a day planner, workout log, study tracker and habit tracker dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..700&display=swap">
+<link rel="stylesheet" href="masks.css">
+<link rel="stylesheet" href="style.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
+</head>
+<body>
+<div id="bg" aria-hidden="true"><div id="photo"></div><canvas id="sky"></canvas><div id="veil"></div></div>
+<div id="boot"><p>Loading your planner</p><i></i></div>
+<nav id="nav" aria-label="Sections"></nav>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script src="data.js"></script>
+<script src="sky.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
