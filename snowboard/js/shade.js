@@ -120,9 +120,9 @@ export function makeSky() {
     float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     void main(){ vec3 d=normalize(vD); float y=d.y, s=max(dot(d,uSun),0.);
       vec3 c=mix(uHor,uMid,smoothstep(0.,.22,y)); c=mix(c,uTop,smoothstep(.12,.85,y)); c=mix(c,uHazeSun,.5*pow(s,5.)*exp(-max(y,0.)*3.));
-      if(uNight>0.){ vec3 q=d*170.; vec3 i=floor(q); float r=h3(i); vec3 f=fract(q)-.5; c+=step(.985,r)*smoothstep(.22,.0,length(f))*fract(r*91.)*1.4*smoothstep(.02,.3,y);
+      if(uNight>0.){ vec3 q=d*170.; vec3 i=floor(q); float r=h3(i); vec3 f=fract(q)-.5; c+=step(.985,r)*smoothstep(.22,.0,length(f))*fract(r*91.)*1.4*uNight*smoothstep(.02,.3,y);
         float ax=d.x/(y+.35), n=texture2D(uSnow,vec2(ax*.13+uTime*.0016,.2)).w, n2=texture2D(uSnow,vec2(ax*.7,.4+uTime*.004)).w;
-        float bn=exp(-pow((y-.27-n*.26)*(y>.27+n*.26?4.2:15.),2.)); c+=(mix(vec3(.05,.75,.42),vec3(.35,.18,.7),smoothstep(.3,.75,y)))*bn*(.35+n2*.9)*.42; }
+        float bn=exp(-pow((y-.27-n*.26)*(y>.27+n*.26?4.2:15.),2.)); c+=(mix(vec3(.05,.75,.42),vec3(.12,.42,.5),smoothstep(.3,.75,y)))*bn*(.35+n2*.9)*.3*step(.9,uNight); }
       vec2 uv=d.xz/(y+.12); float k=texture2D(uSnow,uv*vec2(.055,.022)+uTime*.0004).w*.62+texture2D(uSnow,uv.yx*vec2(.13,.06)+.4).w*.28+texture2D(uSnow,uv*.4).w*.1;
       float cl=smoothstep(.72-uCloud*.32,.95,k)*smoothstep(.02,.22,y); c=mix(c,mix(uHor*1.05,uSunC,.35+.6*pow(s,3.)),cl*.75);
       c+=uSunC*(pow(s,900.)*2.2+pow(s,60.)*.22+pow(s,9.)*.08)*uDisk; c+=uSunC*smoothstep(.99985,.99993,dot(d,uSun))*18.*uDisk;

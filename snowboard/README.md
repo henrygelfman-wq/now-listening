@@ -18,3 +18,4 @@ A snowboarding game for phone and desktop. Static files, no build step: serve th
 - `lib/` three.js r170 (MIT)
 
 Add to Home Screen from a hosted copy to play without browser bars on iPhone.
+- `assets/fonts/` Overpass and Covered By Your Grace, both under the SIL Open Font License

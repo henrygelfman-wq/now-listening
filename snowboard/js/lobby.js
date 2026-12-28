@@ -10,7 +10,7 @@ export const SPOTS = [ // u = metres right, s = metres down the square
   { id: 'jobs', name: 'Daily jobs', go: 'Read the board', u: 6.5, s: 32 }, { id: 'school', name: 'Ride School', go: 'Start Ride School', u: -6.5, s: 32 }];
 const base = LEVELS.find(l => l.id === 'slush');
 export const LOBBY = { ...base, id: 'lobby', name: 'Lobby', track: 'lofi', lobby: true, noFinish: true, noLetters: true, park: false, lift: false, length: 420, slope: 0.02, half: 31, wander: 0, roll: 0, rough: 0, groom: 0.35, bank: 0.55, treeline: 3, treeDensity: 0.5, seed: 58, spin: 0.4,
-  sun: [-0.62, 0.4, 0.5], sunCol: 0xffb07c, sunI: 3.3, skyCol: 0x8a8fd0, gndCol: 0xa58fa6, hemiI: 1.35, exposure: 1.08, sky: { top: 0x23295f, mid: 0x8a6aa8, hor: 0xffa27a, cloud: 0.62 }, haze: 0xb793b4, hazeSun: 0xffa983, hazeD: 0.0007, sea: -150, snowfall: 0.25, goals: [],
+  sun: [-0.62, 0.4, 0.5], sunCol: 0xffd6a2, sunI: 3.4, skyCol: 0x9cbde0, gndCol: 0xbfc4cc, hemiI: 1.15, exposure: 1.0, sky: { top: 0x265c9c, mid: 0x86aed2, hor: 0xf3e2c6, cloud: 0.5 }, haze: 0xcdd6dc, hazeSun: 0xf8e2be, hazeD: 0.0006, sea: -150, snowfall: 0, goals: [],
   prof: s => s < 6 ? (6 - s) * 0.16 + Math.max(0, -s - 10) * 0.2 : s < 122 ? -(s - 6) * 0.012 : -1.4 - Math.min(40, s - 122) ** 2 * 0.004 - Math.max(0, s - 162) * 0.32,
   build: () => ({ jumps: [{ s: 82, u: -8, w: 4.4, len: 6.5, h: 1.5, gap: 4, land: 12, bump: 0.5 }, { s: 84, u: 9, w: 4.4, len: 5.5, h: 1.1, gap: 3, land: 10, bump: 0.4 }], rails: [], cliffs: [] }) };
 const SOLID = [[-19.6, 42, 5.8], [-19.6, 68, 5.8], [21.5, 46, 6.8], [19.6, 72, 3.4], [0, 62, 2.0], [6.5, 33.6, 1.4], [-7, 113, 1], [7, 113, 1], [12.5, 98.4, 1.9], [-12.5, 99, 1.9]], n1 = new V(), d1 = new V();
