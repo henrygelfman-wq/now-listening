@@ -169,5 +169,11 @@ function buildUI() {
   addEventListener('keydown', e => { if (e.code === 'KeyP' || e.code === 'Escape') { pause(!paused); return; } if (state === 'menu' && !gearOpen && $('sets').hidden) { if (e.code === 'ArrowRight') { e.preventDefault(); goCard(li + 1); } if (e.code === 'ArrowLeft') { e.preventDefault(); goCard(li - 1); } if (e.code === 'Enter' && !swapping && document.activeElement.tagName !== 'BUTTON') { sound.start(); startRun(); } } if (state === 'run' && !paused) { input.keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); } }); addEventListener('keyup', e => { input.keys[e.code] = false; }); addEventListener('blur', () => { input.clear(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 }
+// installable app: only on its own site, not inside another page's frame
+if (window.top === window.self && !TEST) {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !navigator.standalone && !save.hint) { show('inst', true); $('instX').addEventListener('click', () => { save.hint = true; persist(); show('inst', false); }); }
+}
 if (TEST) window.G = { get scene() { return scene; }, get trail() { return trail; }, get world() { return world; }, T, get sim() { return sim; }, get course() { return course; }, get R() { return R; }, get state() { return state; }, get rider() { return rider; }, get cam() { return cam; }, loadLevel, startRun, toMenu, frame, sound, save, camReset() { camReady = false; }, U, light, input };
 boot().then(() => { if (TEST) window.READY = true; }).catch(e => { console.error(e); const m = $('loadmsg'); if (m) m.textContent = 'This device could not start the 3D view. ' + (e.message || ''); });

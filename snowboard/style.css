@@ -24,6 +24,7 @@ h1{font-size:clamp(38px,9vw,56px);line-height:1;text-shadow:0 2px 18px rgba(0,20
 .hi{margin:8px 0 0;font-size:15px;color:#cfdae5}
 #row{display:flex;gap:8px;padding:0 calc(var(--r) + 18px) 0 calc(var(--l) + 18px);max-width:560px}#go{flex:1;font-size:28px;min-height:60px}#prev,#next{width:60px;font-style:normal;font-size:24px;padding:0}
 
+#inst{margin:8px calc(var(--r) + 18px) auto calc(var(--l) + 18px);background:rgba(12,20,28,.72);padding:8px 8px 8px 14px;border-radius:3px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:15px;max-width:520px}#inst button{font-size:18px;min-height:44px;flex:none}
 #touch{touch-action:none}.pad{position:absolute;width:128px;height:128px;margin:-64px;border-radius:50%;border:2px solid rgba(255,255,255,.34);background:rgba(10,25,45,.10);opacity:.5;transition:opacity .2s;pointer-events:none}
 .pad.on{opacity:1;border-color:rgba(255,255,255,.75)}.pad i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:0 1px 8px rgba(0,20,50,.25)}
 #padR.on i{background:var(--hot)}#padR span{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;font-weight:600;text-shadow:0 1px 5px rgba(0,20,45,.8)}
