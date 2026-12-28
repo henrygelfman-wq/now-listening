@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS revs (user_id TEXT PRIMARY KEY, rev INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS docs (user_id TEXT NOT NULL, path TEXT NOT NULL, data TEXT, rev INTEGER NOT NULL, PRIMARY KEY (user_id, path));
+CREATE INDEX IF NOT EXISTS docs_rev ON docs (user_id, rev);
