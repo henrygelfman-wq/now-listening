@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whitefall snowboarding</title>
+<meta name="claude:search" content="Whitefall, a realistic 3D snowboarding game for phone or desktop. The player rides five mountains: an open groomer, a slopestyle park, storm-day trees, a floodlit superpipe and an avalanche run. Two-thumb touch controls carve, jump, spin, flip, grab and slide rails for combo points, in the spirit of classic snowboard and extreme-sports games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Whitefall">
+<meta name="theme-color" content="#0f1a26"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon.png"><link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,700;1,800&family=Barlow:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Snowboarding game view"></canvas>
+<div id="white"></div><div id="vig"></div>
+
+<div id="load"><b>Whitefall</b><span id="loadmsg">Shaping the mountain</span><i><u id="bar"></u></i></div>
+
+<main id="menu" hidden>
+  <header><h1>Whitefall</h1><nav><button id="bSet">Settings</button></nav></header>
+  <p id="inst" hidden>For full screen: tap Share, then Add to Home Screen. <button id="instX" aria-label="Hide">Got it</button></p>
+  <section id="pick">
+    <div id="cards" tabindex="0" aria-label="Mountains"></div>
+    <div id="kitrow"><button id="bBoard">Boards</button><button id="bGear">Style</button></div>
+    <div id="row"><button id="prev" aria-label="Previous mountain">&#8592;</button><button id="go">Drop in</button><button id="next" aria-label="Next mountain">&#8594;</button></div>
+  </section>
+</main>
+
+<div id="touch" hidden><div class="pad" id="padL"><i></i></div><div class="pad" id="padR"><i></i><span></span></div></div>
+<div id="hud" hidden>
+  <div id="sc"><b id="score">0</b><small id="best"></small></div>
+  <div id="prog"><i id="pr"></i><i id="av"></i></div>
+  <div id="sp"><b id="kmh">0</b><small>km/h</small></div>
+  <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <div id="flow"><i></i></div>
+  <div id="combo"><span id="cn"></span><b id="cp"></b></div>
+  <div id="pop"><b></b><span></span></div>
+  <div id="tip"></div>
+</div>
+
+<div class="sheet" id="pause" hidden><div><h2>Paused</h2><button id="pRes" class="main">Keep riding</button><button id="pRe">Restart run</button><button id="pSet">Settings</button><button id="pQuit">Leave mountain</button></div></div>
+<div class="sheet" id="result" hidden><div><h2 id="rT"></h2><p id="rS"></p><ul id="rG"></ul><ol id="rL"></ol><button id="rRe" class="main">Ride again</button><button id="rNext">Next mountain</button><button id="rQuit">All mountains</button></div></div>
+<div class="sheet side" id="gear" hidden><div><div id="tabs"><button data-k="top">Tops</button><button data-k="pants">Pants</button><button data-k="head">Headwear</button><button data-k="lens">Goggles</button></div><div id="wear" class="sw"></div><button class="main close">Done</button></div></div>
+<div class="sheet side" id="boardSel" hidden><div><h2 id="bName"></h2><p id="bType"></p><div id="bStats"></div><div id="boards" class="sw"></div><button class="main close">Ride this board</button></div></div>
+<div class="sheet" id="sets" hidden><div><h2>Settings</h2><label>Sound<input type="checkbox" id="oSound"></label><label>Music<input type="checkbox" id="oMusic"></label><label>Landing assist<input type="checkbox" id="oAssist"></label><label>High detail<input type="checkbox" id="oHigh"></label>
+  <h3>Controls</h3><dl><dt>Left thumb</dt><dd>Carve. Push up to tuck, pull down to brake. In the air: spin sideways, flip up or down.</dd><dt>Right thumb</dt><dd>Hold to crouch, let go to jump. In the air: hold and slide any direction to grab.</dd><dt>Rails</dt><dd>Ride onto one to lock in. Left thumb turns you into a boardslide or press.</dd><dt>Keyboard</dt><dd>Arrows, Space to jump, W A S D to grab, P to pause.</dd></dl><button class="main close">Done</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

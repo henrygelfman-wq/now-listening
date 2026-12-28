@@ -1,0 +1,8 @@
+// Keeps the game playable offline. Fresh files win when online; bump V to drop old caches.
+const V = 'whitefall-1', FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/main.js', 'js/util.js', 'js/levels.js', 'js/course.js', 'js/physics.js', 'js/shade.js', 'js/world.js', 'js/rider.js', 'js/wardrobe.js', 'js/audio.js', 'lib/three.module.min.js', 'assets/peaks_h.png', 'assets/peaks_n.webp', 'assets/icon.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('whitefall-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(V).then(c => c.put(e.request, k))); } return r; }).catch(() => caches.open(V).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || Response.error())));
+});
