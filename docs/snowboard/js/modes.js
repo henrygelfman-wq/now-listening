@@ -38,7 +38,7 @@ export class Rivals {
   settle() { this.quiet = true; for (const r of this.on) while (!r.sim.done && r.sim.t < 240) { r.brain.think(); r.sim.step(1 / 30); } this.quiet = false; }
 }
 function tag(scene) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.renderOrder = 6; s.visible = false; scene.add(s); return s; }
-function name(s, n) { const t = s.material.map, g = t.image.getContext('2d'); g.clearRect(0, 0, 256, 64); g.font = '800 italic 50px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(12,20,28,.75)'; g.strokeText(n, 128, 50); g.fillStyle = '#fff'; g.fillText(n, 128, 50); t.needsUpdate = true; }
+function name(s, n) { const t = s.material.map, g = t.image.getContext('2d'); g.clearRect(0, 0, 256, 64); g.font = '900 50px Sign,sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(12,20,28,.75)'; g.strokeText(n, 128, 50); g.fillStyle = '#fff'; g.fillText(n, 128, 50); t.needsUpdate = true; }
 
 // --- Ride School: [touch text, keyboard text, praise, test(event, data, sim, lesson state, dt)]
 const air = (e, s) => e === 'trick' && s.mode === 'ground' && !s.butter;

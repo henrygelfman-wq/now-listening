@@ -9,7 +9,7 @@ export const FLOOR = Y[1200], LIP = 94;
 const prof = s => { const x = clamp(s * 4, 0, 1199.99), i = Math.floor(x); return lerp(Y[i], Y[i + 1], x - i); };
 export const BIG = { id: 'bigair', track: 'synth', noRace: true, noDuel: true, big: true, name: 'Skyline Big Air', kind: 'Stadium contest', time: '20:00, floodlit', temp: '-5°', blurb: 'One enormous jump over a packed stadium. Three tries, and your best two count.',
   length: 296, slope: 0.36, prof, floor: FLOOR, half: 11, wander: 0, roll: 0, rough: 0, groom: 1, bank: 0, treeline: 9999, treeDensity: 0, seed: 77, spin: 1.2, walls: true, noScatter: true, noLetters: true, noFinish: true,
-  sun: [-0.5, 0.78, 0.38], sunCol: 0xeaf0ff, sunI: 2.5, skyCol: 0x5a6fa8, gndCol: 0x6d7596, hemiI: 1.0, exposure: 1.06, sky: { top: 0x050a1c, mid: 0x142046, hor: 0x40406e, cloud: 0.4, night: 1 }, haze: 0x272e52, hazeSun: 0x394070, hazeD: 0.0011, sea: -400, wind: 0.05, snowfall: 0.3,
+  sun: [-0.5, 0.78, 0.38], sunCol: 0xeaf0ff, sunI: 2.5, skyCol: 0x5a6fa8, gndCol: 0x6d7596, hemiI: 1.0, exposure: 1.06, sky: { top: 0x05090f, mid: 0x131f2c, hor: 0x3d4448, cloud: 0.4, night: 0.5 }, haze: 0x262e36, hazeSun: 0x3b4246, hazeD: 0.0011, sea: -400, wind: 0.05, snowfall: 0.3,
   goals: [{ t: 'judge', n: 60 }, { t: 'judge', n: 85 }, { t: 'spin', n: 1080 }, { t: 'trick', re: 'Double|Triple|Quad', label: 'Land a double or triple flip' }, { t: 'gold', n: 1 }],
   build: () => ({ jumps: [{ s: LIP, u: 0, w: 11, len: 18, h: 5.4, gap: 26, land: 60, bump: 0 }], rails: [], cliffs: [] }) };
 
