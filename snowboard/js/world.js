@@ -1,6 +1,8 @@
 // Builds everything standing on the mountain and streams it past the rider.
 import * as T from '../lib/three.module.min.js';
 import { clamp, lerp, smooth, noise, fbm, rng, hash, TAU } from './util.js';
+import { bigAir, village } from './venue.js';
+import { SPOTS } from './lobby.js';
 import { U, patch, snowMaterial, rockMaterial } from './shade.js';
 
 // trees dissolve when they come between the camera and the rider
@@ -11,8 +13,8 @@ export const std = (c, r = 0.5, m = 0, o = {}) => patch(new T.MeshStandardMateri
 export function merge(list) { // [geometry, color]
   const pos = [], nor = [], col = [], c = new T.Color(); for (let [g, k] of list) { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c.set(k); for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b); }
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return o; }
-const box = (w, h, d, x = 0, y = 0, z = 0, rx = 0, rz = 0) => new T.BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).translate(x, y, z);
-const cyl = (r, h, x = 0, y = 0, z = 0, n = 8, r2 = r) => new T.CylinderGeometry(r2, r, h, n).translate(x, y, z);
+export const box = (w, h, d, x = 0, y = 0, z = 0, rx = 0, rz = 0) => new T.BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).translate(x, y, z);
+export const cyl = (r, h, x = 0, y = 0, z = 0, n = 8, r2 = r) => new T.CylinderGeometry(r2, r, h, n).translate(x, y, z);
 
 // --- fir trees -------------------------------------------------------------
 function branchTexture() {
@@ -130,8 +132,8 @@ export class World {
 
   buildProps(c) {
     const d = c.def, vc = patch(new T.MeshLambertMaterial({ vertexColors: true }), { key: 'lamvc' }), inst = (g, m, n, sh = true) => { const q = new T.InstancedMesh(g, m, n); q.frustumCulled = false; q.castShadow = sh; this.props.add(q); return q; }, at = (s, u, y = 0) => { const x = c.cx(s) + u; return P.set(x, c.terrain(x, s) + y, -s); }, I = Qt.identity().clone(), one = new T.Vector3(1, 1, 1);
-    if (d.city) this.city(c); if (d.lava) this.volcano(c); if (d.sky.cloud < 0.7 && !d.sky.night && d.lift) this.balloons(c);
-    if (!d.powder && !d.city) { // piste markers
+    if (d.city) this.city(c); if (d.lava) this.volcano(c); if (d.big) bigAir(this, c); if (d.lobby) village(this, c, SPOTS); if (d.sky.cloud < 0.7 && !d.sky.night && d.lift) this.balloons(c);
+    if (!d.powder && !d.city && !d.noFinish) { // piste markers
       const n = Math.floor(d.length / 34) * 2, g = merge([[cyl(0.022, 1.9, 0, 0.85, 0, 6), 0xd9542a], [cyl(0.024, 0.4, 0, 1.75, 0, 6), 0x222222], [cyl(0.17, 0.02, 0, 0, 0, 14).rotateX(Math.PI / 2).translate(0, 1.55, 0.03), 0x1d5fae]]), m = inst(g, vc, n); for (let i = 0; i < n; i++) m.setMatrixAt(i, M.compose(at(20 + (i >> 1) * 34, (i % 2 ? 1 : -1) * (d.half + 0.5)), I, one)); }
     if (c.gates.length) { const n = c.gates.length * 2; [0, 1].forEach(k => { const g = merge([[cyl(0.024, 2.2, -0.42, 1.0, 0, 6), k ? 0x1668c9 : 0xe23a1c], [cyl(0.024, 2.2, 0.42, 1.0, 0, 6), k ? 0x1668c9 : 0xe23a1c], [box(0.84, 0.55, 0.012, 0, 1.55, 0), k ? 0x1668c9 : 0xe23a1c], [box(0.84, 0.1, 0.016, 0, 1.55, 0), 0xf4f4f4]]), m = inst(g, vc, n); let j = 0; c.gates.forEach((q, i) => { if (i % 2 === k) for (const s of [-1, 1]) m.setMatrixAt(j++, M.compose(at(q.s, q.u + s * 3.4), I, one)); }); m.count = j; }); }
     if (d.lift) { const u = d.half + 17, n = Math.ceil(d.length / 72) + 1, tow = [], hy = 11.5; const g = merge([[cyl(0.36, 12, 0, 6, 0, 12, 0.24), 0x8d979f], [box(5.2, 0.22, 0.3, 0, 11.7, 0), 0x5f6a72], [box(0.35, 0.35, 2.4, -2.5, 11.6, 0), 0x2a2f33], [box(0.35, 0.35, 2.4, 2.5, 11.6, 0), 0x2a2f33], [cyl(0.8, 0.8, 0, 0.1, 0, 12), 0x9a9a97]]), m = inst(g, vc, n);
@@ -144,7 +146,7 @@ export class World {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); const p = new T.Points(g, gm); p.frustumCulled = false; this.props.add(p); }
     if (d.park) { // feature flags and feather banners by each kicker
       const fl = c.jumps.length ? c.jumps : [90, 280, 460, 640, 820].map(s => ({ s, u: 0, w: 27, len: 4 })), g = banner(), mt = patch(new T.MeshLambertMaterial({ map: bannerTex(), side: T.DoubleSide }), { key: 'flag', vert: 'transformed.z+=sin(uTime*5.+position.x*4.+position.y)*.08*uv.x;' }), m = inst(g, mt, fl.length * 2), pl = inst(cyl(0.025, 3.9, 0, 1.9, 0, 6), vc.clone().constructor === 0 ? vc : lam(0x20262a), fl.length * 2); fl.forEach((j, i) => [-1, 1].forEach((sd, k) => { M.compose(at(j.s - 1, j.u + sd * (j.w / 2 + 1.6)), I, one); m.setMatrixAt(i * 2 + k, M); pl.setMatrixAt(i * 2 + k, M); })); }
-    this.letters(c); if (d.park || d.pipe) this.crowd(c, at); if (!d.endless && !d.school) this.finish(c, at);
+    this.letters(c); if (d.park || d.pipe) this.crowd(c, at); if (!d.endless && !d.school && !d.noFinish) this.finish(c, at);
   }
   letters(c) { // glowing S-T-E-E-Z-E pickups
     this.pick = c.letters.map(l => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); const q = g.createRadialGradient(64, 64, 20, 64, 64, 64); q.addColorStop(0, 'rgba(255,74,28,.95)'); q.addColorStop(0.62, 'rgba(255,74,28,.9)'); q.addColorStop(0.68, 'rgba(255,225,200,1)'); q.addColorStop(0.76, 'rgba(255,225,200,.9)'); q.addColorStop(0.8, 'rgba(255,120,60,.35)'); q.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '800 italic 76px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.fillText(l.ch, 62, 90); const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;

@@ -51,9 +51,10 @@ export class Course {
     const d = this.def, u = x - this.cx(s), au = Math.abs(u);
     const fin = smooth(d.length - 30, d.length + 90, s), st = smooth(14, -20, s);
     // fall line, flattening into the finish corral
-    let y = -d.slope * s;
-    if (s > d.length - 30) { const k = s - d.length + 30; y += d.slope * (k < 120 ? k * k / 240 : k - 60) * 0.93;  if (k > 160) { const q = k - 160; y -= 0.6 * q * q / (q + 60); } }
-    if (s < 12) { const k = 12 - s; y -= d.slope * (k < 30 ? k * k / 60 : k - 15); }
+    let y = d.prof ? d.prof(s) : -d.slope * s;
+    if (d.floor !== undefined) y = lerp(y, Math.min(y, d.floor), Math.max(smooth(d.half + 1.2, d.half + 3.4, au), smooth(-7, -9.5, s)));
+    if (d.prof) { /* built, not graded */ } else if (s > d.length - 30) { const k = s - d.length + 30; y += d.slope * (k < 120 ? k * k / 240 : k - 60) * 0.93;  if (k > 160) { const q = k - 160; y -= 0.6 * q * q / (q + 60); } }
+    if (s < 12 && !d.prof) { const k = 12 - s; y -= d.slope * (k < 30 ? k * k / 60 : k - 15); }
     y += d.roll * (Math.sin(s / 17 + d.seed) * 0.42 + Math.sin(s / 41 + 1.7) * 1.1) * smooth(40, 120, s) * (1 - fin);
     if (d.rough) y += d.rough * (noise(x / 9, s / 9, d.seed) + 0.45 * noise(x / 3.6, s / 3.6, d.seed + 3)) * (1 - fin * 0.8) * (1 - st);
     // valley sides
@@ -114,6 +115,7 @@ export class Course {
 
   // Trees and rocks for one 40 m strip
   scatter(i, size) {
+    if (this.def.noScatter) return { trees: [], rocks: [] };
     const d = this.def, R = rng(d.seed * 1000 + i + 77), trees = [], rocks = [];
     const s0 = i * size;
     if (d.treeDensity) {

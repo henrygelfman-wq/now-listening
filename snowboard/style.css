@@ -104,3 +104,13 @@ dl{margin:0;font-size:15px}dt{font-weight:600}dd{margin:0 0 6px;color:#43505b}
 .meta{display:flex;align-items:center;flex-wrap:wrap}.chip{margin:-2px 0 -2px 8px}
 .foot.row3{grid-template-columns:1fr auto auto}.foot.row3 .main,.foot.row3 button:last-child:nth-child(odd),.foot.row3 button[hidden]+button{grid-column:auto}
 .sheet label.f{justify-content:stretch;align-items:stretch}#kGrid button{min-height:46px}
+
+#lob{position:absolute;inset:0;pointer-events:none;z-index:3}#lob header{display:flex;justify-content:space-between;align-items:center;padding:calc(var(--t) + 14px) calc(var(--r) + 18px) 0 calc(var(--l) + 18px)}#lob button{pointer-events:auto}.lt{display:block;font-size:34px;line-height:1;text-shadow:0 2px 14px rgba(0,16,40,.5)}#lRank{font-weight:600;text-shadow:0 1px 6px rgba(0,16,40,.6)}
+#lTip{position:absolute;left:50%;top:calc(var(--t) + 92px);transform:translateX(-50%);margin:0;white-space:nowrap;background:rgba(12,20,28,.72);padding:8px 14px;border-radius:3px;font-weight:600}
+#lGo{position:absolute;left:50%;top:23%;transform:translateX(-50%);background:var(--hot);font-size:25px;min-height:58px;padding:0 24px;white-space:nowrap;box-shadow:0 0 0 3px rgba(255,255,255,.85)}#lGo:active{transform:translateX(-50%) scale(.97)}
+#hud.lob>:not(#pop):not(#live):not(#note){display:none}#hud.big #sc,#hud.big #lets{display:none}
+#rL li.jd{justify-content:space-between;border-bottom:1px solid #dbe2e8;padding-bottom:6px;margin-bottom:4px}#rL li.jd b{background:var(--ink);color:#fff;font-size:20px;padding:4px 8px;border-radius:2px;min-width:48px;text-align:center}#rL li.cnt b,#rL li.cnt span{color:#c93208;font-weight:600}#rL li.riv{color:#43505b}
+#menu nav button{padding:0 11px;font-size:19px}
+@media (max-width:480px){#menu #bProg{display:none}}
+@media (orientation:landscape) and (max-height:560px){#lGo{top:auto;bottom:calc(var(--b) + 26px)}#lTip{top:calc(var(--t) + 16px)}}
+#touch.lob:not(.air) #padS{display:none}#hud.big #pos{left:calc(var(--l) + 16px);transform:none;text-align:left}#hud.big #flow{top:calc(var(--t) + 80px)}

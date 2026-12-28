@@ -8,7 +8,7 @@ const light = (id, o = {}) => ({ ...Object.fromEntries(LIGHT.map(k => [k, by(id)
 
 // the same mountain in other weather
 export const MOODS = [['As it comes'], ['Sunset', 'slush'], ['Storm', 'blackfir', { hazeD: 0.0034 }], ['Moonlight', 'moon'], ['Bluebird', 'kestrel']];
-export const moody = d => !(d.lava || d.city || d.avalanche || d.pipe || d.school || d.custom);
+export const moody = d => !(d.lava || d.city || d.avalanche || d.pipe || d.school || d.custom || d.big);
 export function withMood(d, m) { if (!m || !moody(d) || !MOODS[m]) return d; const { spin, sea, ...l } = light(MOODS[m][1], MOODS[m][2]); return { ...d, ...l, sea: m === 2 ? sea : d.sea === -400 ? -165 : d.sea, time: MOODS[m][0].toLowerCase(), mood: m }; }
 
 export const START = '01' + ['0d0', '010', 'a00', '050', '80b', '003', '500', '020'].join('').padEnd(36, '0');

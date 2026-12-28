@@ -1,6 +1,7 @@
 // Every mountain: its light, its snow, its terrain and what has been built on it.
 // Distances are metres. s = distance down the hill, u = metres right of the course centre line.
 import { rng } from './util.js';
+import { BIG } from './bigair.js';
 
 const jump = (s, o = {}) => ({ s, u: 0, w: 8, len: 10, h: 2.7, gap: 13, land: 34, bump: 5, ...o });
 const rail = (s, len, o = {}) => ({ s0: s, s1: s + len, u: 0, h: 0.55, type: 'rail', ...o });
@@ -204,10 +205,10 @@ export function dailyLevel(day) {
       return { cliffs: c, jumps: j, rails: r };
     } };
 }
-{ const d = new Date(); LEVELS.push(endlessLevel(1), dailyLevel(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())); }
+{ const d = new Date(); LEVELS.push(BIG, endlessLevel(1), dailyLevel(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())); }
 
 export const goalText = g => ({
   score: `Score ${(g.n || 0).toLocaleString('en-US')}`, gates: `Pass ${g.n} gates`, air: `${g.n} s of air in one jump`, rails: `Slide ${g.n} rails or boxes`,
   spin: `Land a ${g.n} or bigger`, near: `Skim past ${g.n} trees`, noCrash: 'Reach the bottom without a crash', pipe: `Land ${g.n} pipe airs`,
-  survive: 'Outrun the avalanche', speed: `Hit ${g.n} km/h`, letters: 'Collect S-T-E-E-Z-E', combo: `Link ${g.n} tricks in one combo`, dist: `Ride ${(g.n / 1000).toLocaleString('en-US')} km`, sig: `Land ${g.n} signature moves`, trick: g.label,
+  judge: `Get ${g.n} from the judges`, gold: 'Win a contest', survive: 'Outrun the avalanche', speed: `Hit ${g.n} km/h`, letters: 'Collect S-T-E-E-Z-E', combo: `Link ${g.n} tricks in one combo`, dist: `Ride ${(g.n / 1000).toLocaleString('en-US')} km`, sig: `Land ${g.n} signature moves`, trick: g.label,
 })[g.t];
