@@ -51,8 +51,8 @@ export const LEVELS = [
     id: 'blackfir', noRace: true, name: 'Blackfir Woods', kind: 'Backcountry trees', time: '14:05, storm day', temp: '-13°',
     blurb: 'Forty centimetres overnight. Thread the firs, hit pillows, ride fallen logs.',
     length: 1650, slope: 0.31, half: 30, wander: 40, roll: 1.5, rough: 0.55, groom: 0, bank: 0.8, treeline: 0, treeDensity: 1, seed: 37, spin: 3.6,
-    sun: [0.3, 0.75, -0.55], sunCol: 0xf2f4f6, sunI: 2.0, skyCol: 0xc3ced9, gndCol: 0x8f9dab, hemiI: 1.75, exposure: 1.06,
-    sky: { top: 0x8d9aa8, mid: 0xb0bbc6, hor: 0xd3dae1, cloud: 0.15 }, haze: 0xc8d0d8, hazeSun: 0xe0e6eb, hazeD: 0.0046, sea: -400, wind: 1, snowfall: 1,
+    sun: [0.62, 0.42, -0.5], sunCol: 0xfff0d8, sunI: 2.5, skyCol: 0xa9bccf, gndCol: 0x7f90a4, hemiI: 1.35, exposure: 1.02,
+    sky: { top: 0x75879b, mid: 0xa3b1bf, hor: 0xcfd8e0, cloud: 0.3 }, haze: 0xb9c6d2, hazeSun: 0xf3ead9, hazeD: 0.0041, sea: -400, wind: 1, snowfall: 1,
     powder: true,
     goals: [{ t: 'score', n: 14000 }, { t: 'near', n: 8 }, { t: 'noCrash', n: 1 }, { t: 'trick', re: 'butter', label: 'Land a butter' }, { t: 'letters', n: 6 }],
     build() {

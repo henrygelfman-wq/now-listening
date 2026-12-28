@@ -32,6 +32,8 @@ export const TOPS = [
   { name: 'Okapi check', kind: 'knit', pat: 'check', c: ['#3b2417', '#e8c79a', '#e8c79a'], by: 'okapi' },
   { name: 'Fern sun hoodie', kind: 'hoodie', pat: 'sun', c: ['#1f4d3f', '#f4e6c0', '#f2a03d'], by: 'fern' },
   { name: 'Dutch argyle', kind: 'knit', pat: 'argyle', c: ['#16365c', '#ff7a2a', '#e9e2d0'], by: 'dutch' },
+  { name: 'Tour gold', kind: 'shell', pat: 'blank', c: ['#d8a72c'], cup: 1 },
+  { name: 'Champion check', kind: 'knit', pat: 'check', c: ['#d8a72c', '#14110a', '#14110a'], cup: 2 },
 ];
 export const PANTS = [
   { name: 'Plain black', pat: 'twill', c: ['#202124'] }, { name: 'Charcoal', pat: 'twill', c: ['#4c4945'] }, { name: 'Light grey', pat: 'twill', c: ['#b0a99d'] }, { name: 'Khaki', pat: 'twill', c: ['#a8946f'] },
@@ -59,6 +61,7 @@ export const BOARDS = [
   { name: 'Obsidian 153', type: 'Pro park twin', st: [3, 5, 4, 3], len: 0.97, wid: 1, a: '#0d0e10', b: '#3a3e45', c: '#ff4a1c', pat: 2, lv: 4 },
   { name: 'Blossom 155', type: 'Soft butter board', st: [3, 5, 5, 3], len: 0.98, wid: 1.02, a: '#f7c6d2', b: '#e0567e', c: '#fffaf2', pat: 4, lv: 6 },
   { name: 'Gold Rush 160', type: 'Does everything', st: [5, 4, 5, 4], len: 1.02, wid: 1, a: '#d9a22b', b: '#1a1712', c: '#fff3cf', pat: 0, lv: 8 },
+  { name: 'Podium 157', type: 'World Tour prize, quick everywhere', st: [5, 5, 4, 4], len: 1, wid: 1, a: '#f4f1e8', b: '#c4951f', c: '#14110a', pat: 5, cup: 1 },
 ];
 
 const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };

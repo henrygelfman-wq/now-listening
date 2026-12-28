@@ -72,11 +72,12 @@ export class Course {
       const lift = smooth(-26, -1, kk) * c.d;
       y += m * (kk < 0 ? lift : kk < 1.8 ? lerp(c.d, c.d * 0.22, smooth(0, 1.8, kk)) : c.d * 0.22 * (1 - smooth(1.8, 40, kk)));
     }
-    for (const j of this.iJ.get(ib) || EMPTY) {
+    let hump = 0; for (const j of this.iJ.get(ib) || EMPTY) { // side-by-side jumps share one mound
       const k = s - j.s; if (k < -26 || k > j.gap + j.land) continue;
       const m = 1 - smooth(j.w * 0.5 + 5, j.w * 0.5 + 14, Math.abs(u - j.u)); if (!m) continue;
-      y += m * j.bump * (k < j.gap ? smooth(-26, j.gap, k) : 1 - smooth(j.gap, j.gap + j.land, k));
+      hump = Math.max(hump, m * j.bump * (k < j.gap ? smooth(-26, j.gap, k) : 1 - smooth(j.gap, j.gap + j.land, k)));
     }
+    y += hump;
     const p = d.pipe;
     if (p) {
       const m = smooth(p.s0 - 26, p.s0, s) * (1 - smooth(p.s1, p.s1 + 34, s));
