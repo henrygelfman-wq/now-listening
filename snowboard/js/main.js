@@ -39,7 +39,7 @@ function makeFlakes() { const n = 2600, a = new Float32Array(n * 3); for (let i 
 
 // --- setup -----------------------------------------------------------------
 const tick = () => new Promise(r => setTimeout(r, 0)), prog = async (v, m) => { $('bar').style.width = v + '%'; if (m) $('loadmsg').textContent = m; await new Promise(r => TEST ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0))); };
-const image = s => new Promise((a, b) => { const i = new Image(); i.onload = () => a(i); i.onerror = () => b(new Error('Could not load ' + s)); i.src = s; });
+const image = async src => { let s = src; try { const r = await fetch(src); if (r.ok) s = URL.createObjectURL(await r.blob()); } catch {} return new Promise((a, b) => { const i = new Image(); i.onload = () => a(i); i.onerror = () => b(new Error('Could not load ' + s)); i.src = s; }); }; // via a blob, so the pixels stay readable inside a sandboxed frame
 async function boot() {
   R = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.info.autoReset = true;
   scene = new T.Scene(); cam = new T.PerspectiveCamera(65, 1, 0.12, 9000); await prog(12); makeTextures(Math.min(8, R.capabilities.getMaxAnisotropy())); await prog(26, 'Raising the peaks');
