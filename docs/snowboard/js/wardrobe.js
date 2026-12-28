@@ -32,16 +32,33 @@ export const TOPS = [
   { name: 'Okapi check', kind: 'knit', pat: 'check', c: ['#3b2417', '#e8c79a', '#e8c79a'], by: 'okapi' },
   { name: 'Fern sun hoodie', kind: 'hoodie', pat: 'sun', c: ['#1f4d3f', '#f4e6c0', '#f2a03d'], by: 'fern' },
   { name: 'Dutch argyle', kind: 'knit', pat: 'argyle', c: ['#16365c', '#ff7a2a', '#e9e2d0'], by: 'dutch' },
+  { name: 'Tour gold', kind: 'shell', pat: 'blank', c: ['#d8a72c'], cup: 1 },
+  { name: 'Champion check', kind: 'knit', pat: 'check', c: ['#d8a72c', '#14110a', '#14110a'], cup: 2 },
+  { name: 'Black crewneck', kind: 'crew', pat: 'blank', c: ['#1d1e21'], basic: 1 },
+  { name: 'White hoodie', kind: 'hoodie', pat: 'blank', c: ['#ece8df'], basic: 1 },
+  { name: 'Navy hoodie', kind: 'hoodie', pat: 'blank', c: ['#26304a'], basic: 1 },
+  { name: 'Brown hoodie', kind: 'hoodie', pat: 'blank', c: ['#6a4c36'], basic: 1 },
+  { name: 'Forest hoodie', kind: 'hoodie', pat: 'blank', c: ['#2f4636'], basic: 1 },
+  { name: 'Burgundy hoodie', kind: 'hoodie', pat: 'blank', c: ['#5c2530'], basic: 1 },
+  { name: 'Light blue crewneck', kind: 'crew', pat: 'blank', c: ['#8fa9c2'], basic: 1 },
+  { name: 'Sand crewneck', kind: 'crew', pat: 'blank', c: ['#c7b08a'], basic: 1 },
+  { name: 'Burgundy crewneck', kind: 'crew', pat: 'blank', c: ['#5e2731'], basic: 1 },
+  { name: 'Grey shell', kind: 'shell', pat: 'blank', c: ['#7d8288'], basic: 1 },
+  { name: 'Navy shell', kind: 'shell', pat: 'blank', c: ['#222c44'], basic: 1 },
+  { name: 'Sand shell', kind: 'shell', pat: 'blank', c: ['#bca57c'], basic: 1 },
+  { name: 'White shell', kind: 'shell', pat: 'blank', c: ['#e8e7e2'], basic: 1 },
 ];
 export const PANTS = [
   { name: 'Plain black', pat: 'twill', c: ['#202124'] }, { name: 'Charcoal', pat: 'twill', c: ['#4c4945'] }, { name: 'Light grey', pat: 'twill', c: ['#b0a99d'] }, { name: 'Khaki', pat: 'twill', c: ['#a8946f'] },
   { name: 'Olive', pat: 'twill', c: ['#585b43'] }, { name: 'Navy', pat: 'twill', c: ['#2a303e'] }, { name: 'Light wash', pat: 'denim', c: ['#7590ab', '#a5bace'] }, { name: 'Black denim', pat: 'denim', c: ['#25272b', '#3f434a'] },
   { name: 'Washed denim', pat: 'denim', c: ['#38536f', '#6d8ba8'] }, { name: 'Sand cargo', pat: 'twill', c: ['#b39a6e', '#a48b60'] }, { name: 'Black XXL', pat: 'twill', c: ['#1d1e21', '#191a1c'] },
   { name: 'Woodland', pat: 'camo', c: ['#6d7049', '#3b3f2b', '#a2946a', '#23231d'] }, { name: 'Brown cord', pat: 'cord', c: ['#7a4f2e', '#5e3b21'] }, { name: 'Snow white', pat: 'twill', c: ['#e6e4de', '#d9d6cf'] }, { name: 'Tartan', pat: 'tartan', c: ['#8e2324', '#1c2a22', '#e2c35a'] },
+  { name: 'Stone', pat: 'twill', c: ['#c9c1af'], basic: 1 }, { name: 'Brown', pat: 'twill', c: ['#5a4231'], basic: 1 }, { name: 'Forest', pat: 'twill', c: ['#2f4034'], basic: 1 }, { name: 'Slate', pat: 'twill', c: ['#59636e'], basic: 1 }, { name: 'Grey denim', pat: 'denim', c: ['#6b6f75', '#92979d'], basic: 1 }, { name: 'Raw denim', pat: 'denim', c: ['#1f2b40', '#34466a'], basic: 1 },
 ];
 export const HEADS = [
   { name: 'Grey beanie', kind: 'beanie', c: '#8a857d' }, { name: 'Navy beanie', kind: 'beanie', c: '#24314c' }, { name: 'Cream beanie', kind: 'beanie', c: '#ddd3bd' }, { name: 'Olive beanie', kind: 'beanie', c: '#555a3f' }, { name: 'Black cap', kind: 'cap', c: '#1b1c1f' }, { name: 'Tan cap', kind: 'cap', c: '#a88d63' },
   { name: 'Slouch beanie', kind: 'beanie', c: '#d9772b' }, { name: 'Black beanie', kind: 'beanie', c: '#1b1c1f' }, { name: 'Pom beanie', kind: 'pom', c: '#b52f2f', c2: '#f0e8d8' }, { name: 'Cream pom', kind: 'pom', c: '#e6dcc6', c2: '#2a4a6b' }, { name: 'Helmet', kind: 'helmet', c: '#1c1f22' }, { name: 'White helmet', kind: 'helmet', c: '#e9e9e6' },
+  { name: 'White beanie', kind: 'beanie', c: '#eae7df', basic: 1 }, { name: 'Brown beanie', kind: 'beanie', c: '#5d4433', basic: 1 }, { name: 'Forest beanie', kind: 'beanie', c: '#2f4636', basic: 1 }, { name: 'Navy cap', kind: 'cap', c: '#222c44', basic: 1 }, { name: 'White cap', kind: 'cap', c: '#e6e3da', basic: 1 }, { name: 'Olive cap', kind: 'cap', c: '#565b41', basic: 1 },
 ];
 export const LENSES = [{ name: 'Ember', c: '#ff7a2a' }, { name: 'Ice', c: '#5a9cff' }, { name: 'Mint', c: '#4fd0a8' }, { name: 'Rose', c: '#ff5a9d' }, { name: 'Gold', c: '#ffc933' }, { name: 'Smoke', c: '#77818c' }];
 
@@ -59,6 +76,12 @@ export const BOARDS = [
   { name: 'Obsidian 153', type: 'Pro park twin', st: [3, 5, 4, 3], len: 0.97, wid: 1, a: '#0d0e10', b: '#3a3e45', c: '#ff4a1c', pat: 2, lv: 4 },
   { name: 'Blossom 155', type: 'Soft butter board', st: [3, 5, 5, 3], len: 0.98, wid: 1.02, a: '#f7c6d2', b: '#e0567e', c: '#fffaf2', pat: 4, lv: 6 },
   { name: 'Gold Rush 160', type: 'Does everything', st: [5, 4, 5, 4], len: 1.02, wid: 1, a: '#d9a22b', b: '#1a1712', c: '#fff3cf', pat: 0, lv: 8 },
+  { name: 'Plain Black 154', type: 'Simple park twin', st: [3, 4, 3, 3], len: 0.98, wid: 1, a: '#17181b', b: '#25272b', c: '#8d9298', pat: 8, basic: 1 },
+  { name: 'Plain White 155', type: 'Simple all-rounder', st: [3, 3, 4, 3], len: 0.99, wid: 1, a: '#eceae4', b: '#dcdad3', c: '#4a4f56', pat: 8, basic: 1 },
+  { name: 'Plain Navy 158', type: 'Steady and quick', st: [4, 3, 2, 4], len: 1.01, wid: 1, a: '#1f2b45', b: '#2b3a5c', c: '#c9d3e4', pat: 8, basic: 1 },
+  { name: 'Plain Olive 156', type: 'Simple freerider', st: [3, 2, 3, 5], len: 1, wid: 1.03, a: '#4f553c', b: '#3d422f', c: '#d8d2b8', pat: 8, basic: 1 },
+  { name: 'Two Tone 152', type: 'Light and poppy', st: [2, 4, 5, 2], len: 0.96, wid: 1, a: '#d9d2c2', b: '#8a3b2c', c: '#8a3b2c', pat: 9, basic: 1 },
+  { name: 'Podium 157', type: 'World Tour prize, quick everywhere', st: [5, 5, 4, 4], len: 1, wid: 1, a: '#f4f1e8', b: '#c4951f', c: '#14110a', pat: 5, cup: 1 },
 ];
 
 const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };

@@ -1,6 +1,6 @@
 // Everything beyond a plain run: rival riders, Ride School lessons, trophies.
 import * as T from '../lib/three.module.min.js';
-import { clamp } from './util.js';
+import { clamp, rng } from './util.js';
 import { TOPS, PANTS, HEADS, LENSES, BOARDS } from './wardrobe.js';
 import { Sim } from './physics.js';
 import { Rider } from './rider.js';
@@ -11,15 +11,18 @@ const rest = () => new Promise(r => setTimeout(r, 0));
 export class Rivals {
   constructor(scene) { this.scene = scene; this.pool = []; this.on = []; }
   clear() { for (const r of this.pool) r.rider.g.visible = r.tag.visible = false; this.on = []; this.kind = ''; }
-  async start(course, kind, heat, say) {
-    this.clear(); this.kind = kind; this.heat = heat; this.say = say; const def = course.def, who = kind === 'race' ? racers(def) : [duelist(def)], { skill } = HEATS[heat];
+  async dress(i, w) { // puts a rival's clothes and board on rider number i
+    const P = this.pool[i] ||= { rider: new Rider(this.scene), tag: tag(this.scene) };
+    if (P.id !== w.id) { P.id = w.id; P.rider.setOutfit({ top: TOPS[w.look[0]], pants: PANTS[w.look[1]], head: HEADS[w.look[2]], lens: LENSES[w.look[3]] }); await rest(); P.rider.setBoard(BOARDS[w.board]); name(P.tag, w.name); await rest(); } return P;
+  }
+  async start(course, kind, heat, say, line, strength) {
+    this.clear(); this.kind = kind; this.heat = heat; this.say = say; const def = course.def, who = line || (kind === 'race' ? racers(def) : [duelist(def)]), { skill } = HEATS[heat];
     for (let i = 0; i < who.length; i++) {
-      const w = who[i], P = this.pool[i] ||= { rider: new Rider(this.scene), tag: tag(this.scene) };
-      if (P.id !== w.id) { P.id = w.id; P.rider.setOutfit({ top: TOPS[w.look[0]], pants: PANTS[w.look[1]], head: HEADS[w.look[2]], lens: LENSES[w.look[3]] }); await rest(); P.rider.setBoard(BOARDS[w.board]); name(P.tag, w.name); await rest(); }
+      const w = who[i], P = await this.dress(i, w);
       const lane = kind === 'race' ? [-3.4, 3.4, 6.4][i] : 3.2, sim = new Sim(course, (e, d) => this.event(r, e, d)), r = { ...w, P, lane, scale: 1, at: 0, st: BOARDS[w.board].st }; r.sim = sim; Object.assign(sim.opts, { bot: true, hz: 90, lane, st: r.st }); sim.reset(); r.brain = new Brain(sim, { skill, race: kind === 'race', line: w.line }); r.base = PACE[heat] + i * 0.12; this.on.push(r);
     }
     if (kind === 'duel') { // practice laps set how many points a normal run is worth here, so every mountain is a fair fight
-      const g = (def.goals.find(q => q.t === 'score') || { n: 20000 }).n * [0.45, 1, 2][heat], r = this.on[0]; let sum = 0; for (let k = 0; k < 3; k++) { const s = new Sim(course); Object.assign(s.opts, r.sim.opts); s.reset(); const b = new Brain(s, { skill, line: r.line }); while (!s.done && s.t < 200) { b.think(); s.step(1 / 30); } sum += s.score; await rest(); } r.scale = g / Math.max(1, sum / 3);
+      const g = (def.goals.find(q => q.t === 'score') || { n: 20000 }).n * (strength || [0.45, 1, 2][heat]), r = this.on[0]; let sum = 0; for (let k = 0; k < 3; k++) { const s = new Sim(course); Object.assign(s.opts, r.sim.opts); s.reset(); const b = new Brain(s, { skill, line: r.line }); while (!s.done && s.t < 200) { b.think(); s.step(1 / 30); } sum += s.score; await rest(); } r.scale = g / Math.max(1, sum / 3);
     }
   }
   event(r, e, d) { if (e === 'finish') r.at = r.sim.t; if (this.quiet) return; if (e === 'trick' && this.kind === 'duel' && !d.minor && d.pts * r.scale > 700) this.say(`${r.name}: ${d.name}`); if (e === 'crash') this.say(`${r.name} went down`); }
@@ -60,5 +63,11 @@ export const TROPHIES = [
   ['sig', 'Signed it', 'Land a signature move', s => L(s).sig > 0], ['sig10', 'Autograph session', 'Land 25 signature moves', s => L(s).sig >= 25], ['combo8', 'Chain reaction', 'Link 8 tricks in one combo', (s, r) => r && r.stat.combo >= 8], ['big', 'Big one', 'Score 5,000 with a single trick', (s, r) => r && r.stat.best >= 5000],
   ['s50', 'Fifty thousand', 'Score 50,000 in a run', (s, r) => r && r.score >= 50000], ['s100', 'Six figures', 'Score 100,000 in a run', (s, r) => r && r.score >= 100000], ['fast', 'Speed trap', 'Hit 120 km/h', (s, r) => r && r.stat.speed >= 120], ['race1', 'Podium', 'Win a race', s => wins(s.won.race, 1) > 0], ['race5', 'Race team', 'Win the final on 4 mountains', s => wins(s.won.race, 3) >= 4],
   ['duel1', 'Called out', 'Win a battle', s => wins(s.won.duel, 1) > 0], ['duel6', 'Nobody left', 'Beat all six rivals in a final', s => Object.keys(s.beat || {}).length >= 6], ['far', 'Still going', 'Ride 3 km in Endless', s => s.far >= 3000], ['farther', 'Never coming back', 'Ride 8 km in Endless', s => s.far >= 8000],
-  ['aval', 'Outran it', 'Survive Colossus Face', s => (s.goals.colossus || [])[0]], ['steeze', 'Full steeze', 'Collect S-T-E-E-Z-E on 5 mountains', s => Object.entries(s.goals).filter(([k, g]) => !k.startsWith('daily') && k !== 'endless' && g[4]).length >= 5], ['km', 'Marathon', 'Ride 42 km in total', s => L(s).dist >= 42000], ['legend', 'Legend', 'Reach the top rank', (s, r, n) => n >= 9],
+  ['aval', 'Outran it', 'Survive Colossus Face', s => (s.goals.colossus || [])[0]], ['steeze', 'Full steeze', 'Collect S-T-E-E-Z-E on 5 mountains', s => Object.entries(s.goals).filter(([k, g]) => !k.startsWith('daily') && k !== 'endless' && !k.startsWith('park') && g[4]).length >= 5], ['tour', 'World champion', 'Win a World Tour season', s => s.cups > 0], ['tour3', 'Dynasty', 'Win three World Tour seasons', s => s.cups >= 3], ['park', 'Architect', 'Ride a park you built with 8 pieces or more', (s, r) => r && r.fin && r.custom >= 8], ['j90', 'Ninety plus', 'Get 90 from the Big Air judges', (s, r) => r && r.stat.judge >= 90], ['gold', 'Center stage', 'Win the Big Air final', s => wins(s.won.big, 3) > 0], ['jobs', 'Good worker', 'Finish 15 daily jobs', s => (s.jobN || 0) >= 15], ['km', 'Marathon', 'Ride 42 km in total', s => L(s).dist >= 42000], ['legend', 'Legend', 'Reach the top rank', (s, r, n) => n >= 9],
 ];
+
+// --- daily jobs: three small targets that change at midnight. r = { stat, log, score, fin, def, mode, won }
+const has = re => r => r.log.some(l => re.test(l.name)), GR = /Nose grab|Mute|Indy|Stalefish|Tail grab|Japan|Melon|Method|Rocket Air|Crail|Truckdriver|Roast Beef|Bloody Dracula|Stiffy|Seatbelt|Cannonball/g;
+const JOBS = [['Score 15,000 in one run', r => r.score >= 15000 && !r.def.big], ['Land a 720', r => r.stat.spin >= 720], ['Slide 5 rails or boxes in one run', r => r.stat.rails >= 5], ['Win a race', r => r.mode === 'race' && r.won], ['Win a trick battle', r => r.mode === 'duel' && r.won], ['Finish with 5 tricks and no crash', r => r.fin && r.stat.tricks >= 5 && !r.stat.crashes], ['Get 65 from the Big Air judges', r => r.stat.judge >= 65], ['Land a flip with a Method', r => r.log.some(l => /Method/.test(l.name) && /flip|Cork|Rodeo|Misty/i.test(l.name))], ['Land a butter', has(/butter/)], ['Link 5 tricks in one combo', r => r.stat.combo >= 5], ['Hit 100 km/h', r => r.stat.speed >= 100], ['Stay up for 2.5 seconds', r => r.stat.air >= 2.5], ['Land a trick riding switch', has(/^Switch/)], ['Land 4 different grabs in one run', r => new Set(r.log.flatMap(l => l.name.match(GR) || [])).size >= 4], ['Ride 1 km in Endless', r => r.def.endless && r.stat.dist >= 1000], ['Land a board slide or lipslide', has(/Boardslide|Lipslide/)]];
+export const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+export function jobsFor(day) { const R = rng(day * 31 + 7), L = JOBS.map((j, i) => i), o = []; while (o.length < 3) o.push(...L.splice(Math.floor(R() * L.length), 1)); return o.map(i => JOBS[i]); }

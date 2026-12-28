@@ -66,11 +66,11 @@ export function snowMaterial() {
       vec2 rg; float steep=N.y+(b.w-.5)*.16*smoothstep(140.,30.,d)+(c.w-.5)*.42; gRock=smoothstep(.74,.62,steep)*vU.y;
       float gm=uGroom*(1.-smoothstep(.0,1.,(abs(vU.x)-uLamp.z+4.)/5.))*smoothstep(.5,.85,N.y);
       vec2 g=(a.xy-.5)*mix(.26,.10,gm)*(.35+.65*near)+(b.xy-.5)*mix(.5,.13,gm)+(c.xy-.5)*mix(.35,.1,gm);
-      if(gm>.01){ vec4 k=texture2D(uCord,vec2(vU.x*1.5,vWP.z*.05)); g.x+=(k.x-.5)*.62*gm*smoothstep(26.,5.,d)*(.55+.9*c.w); g.x+=(texture2D(uSnow,vec2(vU.x*.9,vWP.z*.012)).x-.5)*.22*gm*smoothstep(120.,20.,d); }
+      if(gm>.01){ vec4 k=texture2D(uCord,vec2(vU.x*1.5,vWP.z*.05)); g.x+=(k.x-.5)*.40*gm*smoothstep(24.,6.,d)*(.4+1.1*c.w); g.x+=(texture2D(uSnow,vec2(vU.x*.9,vWP.z*.012)).x-.5)*.22*gm*smoothstep(120.,20.,d); }
       vec4 tk=texture2D(uTracks,vec2(vU.x,vWP.z*.62)*.032); vec4 tk2=texture2D(uTracks,vec2(vU.x*.8+7.,vWP.z*.4)*.05+.37);
       float tw=uTracked*smoothstep(uLamp.z+18.,uLamp.z-6.,abs(vU.x))*smoothstep(170.,20.,d); g+=((tk.xy-.5)*1.1+(tk2.xy-.5)*.6)*tw; float cav=(tk.z-.5)*tw;
       float rd=distance(vWP,uRider.xyz);
-      if(rd<13.&&vU.y>-1.){ float e=.035; float h0=trailH(vWP.xz); vec2 dg=vec2(trailH(vWP.xz+vec2(e,0.))-h0,trailH(vWP.xz+vec2(0.,e))-h0)/e; float f=smoothstep(13.,9.,rd); g-=dg*.085*f; cav+=min(h0,0.)*.5*f; }
+      if(rd<13.&&vU.y>-1.){ float e=.035; float h0=trailH(vWP.xz); vec2 dg=vec2(trailH(vWP.xz+vec2(e,0.))-h0,trailH(vWP.xz+vec2(0.,e))-h0)/e; float f=smoothstep(13.,9.,rd); dg/=1.+.07*length(dg); g-=dg*.075*f; cav+=(min(h0,0.)*.34+max(h0,0.)*.12)*f; }
       vec3 rk=rockCol(vWP,N,rg); vec3 nW=normalize(N+vec3(g.x,0.,g.y)*(1.-gRock)+vec3(rg.x,rg.y*.5,rg.x*.6)*gRock);
       normal=normalize((viewMatrix*vec4(nW,0.)).xyz);
       vec3 sn=vec3(.93,.945,.965)*(1.+cav*.42)*(.955+.09*b.w); vec3 al=mix(sn*vColor.rgb,rk,gRock);
@@ -79,7 +79,7 @@ export function snowMaterial() {
         float cr=smoothstep(.075,.012,r1)*o, cr2=smoothstep(.022,.0,r2)*o*.45; gHot=max(cr,cr2*smoothstep(.16,.03,r1)); diffuseColor.rgb*=1.-gHot*.9; }
       diffuseColor.rgb=al*(1.-gHot*.9); gGlint=a.z; }`,
     post: /* glsl */`{ vec3 rd=normalize(vWP-cameraPosition); float d=distance(vWP,cameraPosition); float fw=pow(max(dot(rd,uSun),0.),5.);
-      outgoingLight+=reflectedLight.directDiffuse*fw*.45*(1.-gRock);
+      outgoingLight+=reflectedLight.directDiffuse*fw*.45*(1.-gRock); float wr=1.-smoothstep(0.,.5,dot(normal,(viewMatrix*vec4(uSun,0.)).xyz)); outgoingLight+=reflectedLight.indirectDiffuse*vec3(-.03,.03,.10)*wr*(1.-gRock);
       vec3 h=normalize(uSun-rd); float sp=fract(gGlint*37.+dot(rd,vec3(19.,31.,23.))*.55); float m=step(.982,gGlint)*smoothstep(.80,1.,sp)*smoothstep(26.,3.,d)*(1.-gRock);
       outgoingLight+=m*(reflectedLight.directDiffuse*7.+vec3(.05));
       if(gHot>0.) outgoingLight+=mix(vec3(1.5,.13,.02),vec3(3.8,1.15,.16),gHot*gHot)*gHot*(1.+.25*sin(uTime*1.7+vWP.z*.12)); }`,
@@ -160,9 +160,9 @@ export class Peaks {
       fragmentShader: HAZE + /* glsl */`varying vec3 vWP,vL; uniform sampler2D uN,uS,uSnow; uniform float uYs; uniform vec3 uSunC,uAmb; uniform mat4 modelMatrix;
       void main(){ vec2 uv=vL.xz/14000.+.5; vec3 t=texture2D(uN,uv).xyz; vec2 nn=t.xy*2.-1.; float ny=sqrt(max(.02,1.-dot(nn,nn)));
         vec4 dt=texture2D(uSnow,vL.xz*.0021), d2=texture2D(uSnow,vL.xz*.0083), sk=texture2D(uSnow,vec2(vL.x+vL.z,vL.y*.35)*.006);
-        vec3 n=normalize(vec3(nn.x*uYs,ny,nn.y*uYs)+vec3(dt.x-.5,0.,dt.y-.5)*.5+vec3(d2.x-.5,0.,d2.y-.5)*.38);
-        float sl=normalize(vec3(nn.x*uYs,ny,nn.y*uYs)).y; float rock=smoothstep(.80,.66,sl+(dt.w-.5)*.22+(d2.w-.5)*.2+(sk.w-.5)*.16);
-        vec3 rc=mix(vec3(.05,.052,.06),vec3(.20,.185,.175),sk.w*.6+d2.w*.4); vec3 al=mix(vec3(.92,.94,.97),rc,rock*.93);
+        vec4 d3=texture2D(uSnow,vL.xz*.031+.3); float fd=smoothstep(4600.,1300.,distance(vWP,cameraPosition)); vec2 fl=vec2(d2.x-.5,d2.y-.5)*.62+vec2(d3.x-.5,d3.y-.5)*.75*fd; vec3 n=normalize(vec3(nn.x*uYs,ny,nn.y*uYs)*1.12+vec3(dt.x-.5,0.,dt.y-.5)*.55+vec3(fl.x,0.,fl.y));
+        float sl=normalize(vec3(nn.x*uYs,ny,nn.y*uYs)).y; float rock=smoothstep(.78,.69,sl+(dt.w-.5)*.24+(d2.w-.5)*.26+(sk.w-.5)*.2+(d3.w-.5)*.3*fd);
+        vec3 rc=mix(vec3(.035,.037,.044),vec3(.20,.185,.175),clamp(sk.w*.5+d2.w*.3+(d3.w-.3)*.7*fd,0.,1.)); vec3 al=mix(vec3(.92,.94,.97),rc,rock*.93);
         vec3 wn=normalize(mat3(modelMatrix)*n); float sh=texture2D(uS,uv).x; float l=max(dot(wn,uSun),0.)*sh;
         vec3 c=al*(uSunC*l+uAmb*(.55+.45*wn.y)*(t.z*.75+.25)); c=haze(c,vWP,.16);
         gl_FragColor=vec4(c,1.);

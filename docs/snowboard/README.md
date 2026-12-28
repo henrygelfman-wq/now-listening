@@ -9,6 +9,10 @@ A snowboarding game for phone and desktop. Static files, no build step: serve th
 - `js/replay.js` recordings for replays and the ghost
 - `js/bots.js` computer riders and the rival roster
 - `js/modes.js` races, battles, Ride School lessons, trophies
+- `js/lobby.js` the village you ride around in, its doors and riders
+- `js/bigair.js` the Big Air jump, judges and contest; `js/venue.js` stadium and village models
+- `js/tour.js` World Tour seasons
+- `js/builder.js` park builder and share codes
 - `js/audio.js` synthesised music and sound effects
 - `js/rider.js`, `js/wardrobe.js` rider, clothing, boards
 - `lib/` three.js r170 (MIT)

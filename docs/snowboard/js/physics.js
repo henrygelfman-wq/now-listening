@@ -10,7 +10,7 @@ export const GRABS = ['Nose grab', 'Mute', 'Indy', 'Stalefish', 'Tail grab', 'Ja
 export const SIGS = ['Superman', 'Helicopter', 'Iron Cross'], SIGT = 1.0; // signature moves: need a full Flow bar and a big jump
 const dirs = (x, y) => { if (Math.hypot(x, y) < 0.42) return [0, 0]; const a = Math.atan2(Math.abs(y), Math.abs(x)); return [a < 1.1 ? Math.sign(x) : 0, a > 0.47 ? Math.sign(y) : 0]; };
 
-function basisQ(d, n, out) { // board forward d (-Z), up n
+export function basisQ(d, n, out) { // board forward d (-Z), up n
   t1.crossVectors(d, n).normalize(); t2.copy(n); t3.crossVectors(t1, t2).normalize();
   m1.makeBasis(t1, t2, t3); return out.setFromRotationMatrix(m1);
 }
@@ -298,19 +298,20 @@ export class Sim {
   }
 
   // --- scoring
+  held() { return Object.entries(this.grabs).filter(e => e[1] > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 2); } // the two grabs held longest count
   airName() { // what this jump is so far; also drives the live read-out
     const sp = Math.round(Math.abs(this.spin) / PI) * 180, fl = Math.round(Math.abs(this.flip) / TAU), names = [], back = this.flip > 0, tot = sp + fl * 360, pipe = this.pipeAir;
     const side = (this.spin > 0) === !this.opts.goofy ? 'Frontside' : 'Backside', mult = ['', '', 'Double ', 'Triple ', 'Quad '][Math.min(fl, 4)];
     if (this.takeSw < 0) names.push('Switch'); if (this.nollie) names.push('Nollie');
     if (fl) names.push(sp < 180 ? mult + (back ? 'Backflip' : 'Frontflip') : pipe && fl === 1 && sp === 180 ? (back ? 'Crippler' : 'McTwist') : pipe && fl === 1 && sp === 360 && this.takeSw < 0 ? 'Haakon Flip' : `${mult}${sp === 180 ? (back ? 'Rodeo' : 'Misty') : back ? 'Cork' : 'Underflip'} ${tot}`);
     else if (sp) names.push(pipe && this.spin * pipe < 0 && sp < 540 ? `Alley-oop ${sp}` : `${side} ${sp}`);
-    for (const [g, t] of Object.entries(this.grabs)) if (t > 0.05) names.push((t > 0.75 && g < 16 ? 'Tweaked ' : '') + GRABS[g]);
+    for (const [g, t] of this.held()) names.push((t > 0.75 && g < 16 ? 'Tweaked ' : '') + GRABS[g]);
     names.push(...this.sigs);
     return { sp, fl, tot, names, real: names.length > (this.takeSw < 0 ? 1 : 0) + (this.nollie ? 1 : 0) };
   }
   scoreAir(T, q) {
     const { sp, fl, tot, names, real } = this.airName(); let pts = T * T * 60 + 420 * fl * (0.7 + fl * 0.3) + sp / 180 * 110 * (1 + sp / 900);
-    for (const [g, t] of Object.entries(this.grabs)) if (t > 0.05) pts += (g > 7 && g < 16 ? 190 : 120) + t * 260 + (t > 0.75 ? 120 : 0);
+    for (const [g, t] of this.held()) pts += (g > 7 && g < 16 ? 190 : 120) + t * 260 + (t > 0.75 ? 120 : 0);
     pts += this.sigs.length * 2500; this.stat.sig += this.sigs.length; this.stat.flips += fl;
     if (real && this.takeSw < 0) pts *= 1.2; if (real && this.nollie) pts *= 1.1;
     if (this.pipeAir) { this.stat.pipe++; pts += 150; if (!real) names.push('Pipe air'); }
