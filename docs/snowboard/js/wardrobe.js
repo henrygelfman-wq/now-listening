@@ -26,6 +26,12 @@ export const TOPS = [
   { name: 'Bumblebee', kind: 'knit', pat: 'stripe', c: ['#1b1b1d', '#f0b929', '#1b1b1d'], lv: 5 },
   { name: 'Candy check', kind: 'knit', pat: 'check', c: ['#f28fb1', '#fff1e4', '#fff1e4'], lv: 7 },
   { name: 'Gold puffer', kind: 'puffer', c: ['#d29a2a', '#1c1a16', '#0e0f10'], lv: 9 },
+  { name: 'Moss wool', kind: 'knit', pat: 'nordic', c: ['#4a5a34', '#efe3c4', '#d98a35'], by: 'moss' },
+  { name: 'Juno stripes', kind: 'knit', pat: 'stripe', c: ['#d8336b', '#fbeee2', '#2c2f6b'], by: 'juno' },
+  { name: 'Tavi racer', kind: 'shell', pat: 'blank', c: ['#e8431f'], by: 'tavi' },
+  { name: 'Okapi check', kind: 'knit', pat: 'check', c: ['#3b2417', '#e8c79a', '#e8c79a'], by: 'okapi' },
+  { name: 'Fern sun hoodie', kind: 'hoodie', pat: 'sun', c: ['#1f4d3f', '#f4e6c0', '#f2a03d'], by: 'fern' },
+  { name: 'Dutch argyle', kind: 'knit', pat: 'argyle', c: ['#16365c', '#ff7a2a', '#e9e2d0'], by: 'dutch' },
 ];
 export const PANTS = [
   { name: 'Plain black', pat: 'twill', c: ['#202124'] }, { name: 'Charcoal', pat: 'twill', c: ['#4c4945'] }, { name: 'Light grey', pat: 'twill', c: ['#b0a99d'] }, { name: 'Khaki', pat: 'twill', c: ['#a8946f'] },

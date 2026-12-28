@@ -7,6 +7,9 @@ A snowboarding game for phone and desktop. Static files, no build step: serve th
 - `js/physics.js` riding, air, rails, scoring (no rendering, runs in Node)
 - `js/shade.js`, `js/world.js` atmosphere, snow, peaks, trees, props
 - `js/replay.js` recordings for replays and the ghost
+- `js/bots.js` computer riders and the rival roster
+- `js/modes.js` races, battles, Ride School lessons, trophies
+- `js/audio.js` synthesised music and sound effects
 - `js/rider.js`, `js/wardrobe.js` rider, clothing, boards
 - `lib/` three.js r170 (MIT)
 
