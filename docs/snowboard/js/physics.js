@@ -4,7 +4,10 @@ import { clamp, lerp, damp, smooth, PI, TAU } from './util.js';
 
 const G = 11.5, UP = new V(0, 1, 0), X = new V(1, 0, 0);
 const t1 = new V(), t2 = new V(), t3 = new V(), q1 = new Q(), m1 = new Matrix4();
-export const GRABS = ['Nose grab', 'Mute', 'Indy', 'Stalefish', 'Tail grab', 'Japan', 'Melon', 'Method']; // clockwise from up
+export const GRABS = ['Nose grab', 'Mute', 'Indy', 'Stalefish', 'Tail grab', 'Japan', 'Melon', 'Method', // Grab button, clockwise from up
+  'Rocket Air', 'Crail', 'Truckdriver', 'Roast Beef', 'Bloody Dracula', 'Stiffy', 'Seatbelt', 'Cannonball', 'Shifty']; // Style button, clockwise from up; Shifty with no direction
+// stick to clean directions: sideways, up/down, or both on the diagonal
+const dirs = (x, y) => { if (Math.hypot(x, y) < 0.42) return [0, 0]; const a = Math.atan2(Math.abs(y), Math.abs(x)); return [a < 1.1 ? Math.sign(x) : 0, a > 0.47 ? Math.sign(y) : 0]; };
 
 function basisQ(d, n, out) { // board forward d (-Z), up n
   t1.crossVectors(d, n).normalize(); t2.copy(n); t3.crossVectors(t1, t2).normalize();
@@ -12,7 +15,7 @@ function basisQ(d, n, out) { // board forward d (-Z), up n
 }
 
 export class Sim {
-  constructor(course, emit) { this.c = course; this.emit = emit || (() => {}); this.input = { x: 0, y: 0, hold: false, gx: 0, gy: 0 }; this.opts = { assist: true, goofy: false, st: [3, 3, 3, 3] }; this.reset(); }
+  constructor(course, emit) { this.c = course; this.emit = emit || (() => {}); this.input = { x: 0, y: 0, hold: false, sty: false, gx: 0, gy: 0 }; this.opts = { assist: true, goofy: false, st: [3, 3, 3, 3] }; this.reset(); }
 
   reset() {
     const c = this.c; this.p = new V(c.cx(6), 0, -6); this.p.y = c.height(this.p.x, 6);
@@ -22,7 +25,9 @@ export class Sim {
     this.grab = -1; this.grabT = 0; this.grabs = {}; this.imp = 0; this.crashT = 0; this.safeT = 0; this.landN = new V(0, 1, 0); this.tland = 9; this.contact = 1;
     this.score = 0; this.combo = []; this.comboPts = 0; this.comboT = 0; this.flow = 0; this.done = false; this.log = []; this.predT = 0; this.pipeAir = 0;
     this.stat = { gates: 0, air: 0, rails: 0, spin: 0, near: 0, crashes: 0, pipe: 0, speed: 0, best: 0, bestName: '', survive: 0 };
-    this.aval = this.c.def.avalanche ? -70 : null; this.nearDone = new Set(); this.takeSw = 1; this.preSpin = 0; this.lockN = 0;
+    this.aval = this.c.def.avalanche ? -70 : null; this.nearDone = new Set(); this.takeSw = 1; this.lockN = 0;
+    this.spinT = this.flipT = this.spinD = this.flipD = 0; this.arm = false; this.nollie = false; this.railSpin = 0; this.railOff = 0; this.blunt = 0;
+    this.butter = 0; this.bEnd = 1; this.bT = 0; this.bYaw = 0; this.bv = 0; this.bTgt = 0; this.bD = 0; this.styOk = true; this.wasSty = false;
     for (const g of this.c.gates) g.hit = false;
     basisQ(this.d, this.c.normal(this.p.x, 6, this.n), this.q); this.B.copy(this.q);
   }
@@ -55,10 +60,10 @@ export class Sim {
 
     // --- on snow
     this.airT = 0; this.safeT += dt;
-    const sp = v.length(), ix = this.done ? 0 : I.x;
+    const sp = v.length(), pressing = this.butterStep(dt, sp), ix = this.done || pressing ? 0 : I.x, iy = pressing ? 0 : I.y;
     c.normal(p.x, -p.z, n);
     d.addScaledVector(n, -d.dot(n)).normalize();
-    this.brake = damp(this.brake, this.done ? 1 : clamp(-I.y * 1.4 - 0.35), 8, dt); this.tuck = damp(this.tuck, this.done ? 0 : clamp(I.y * 1.3 - 0.2), 6, dt);
+    this.brake = damp(this.brake, this.done ? 1 : clamp(-iy * 1.4 - 0.35), 8, dt); this.tuck = damp(this.tuck, this.done ? 0 : clamp(iy * 1.3 - 0.2), 6, dt);
     const turn = lerp(2.7, 1.45, smooth(6, 27, sp)) * (1 - 0.35 * this.tuck) * smooth(0.2, 3, sp + 1) * (0.88 + this.opts.st[3] * 0.04);
     let w = -ix * turn; this.lean = damp(this.lean, ix, 7, dt);
     // travel direction of the board, then settle toward where we are actually moving
@@ -116,14 +121,36 @@ export class Sim {
       p.y = h; c.normal(p.x, -p.z, n); const into = v.dot(n);
       if (into < 0) { v.addScaledVector(n, -into); const s2 = v.length(); if (s2 > 0.1 && into > -spd * 0.5) v.multiplyScalar(lerp(1, spd / s2, 0.96)); }
     }
-    basisQ(d, n, this.q); this.B.copy(this.q);
+    basisQ(d, n, this.q); this.B.copy(this.q); if (this.bYaw) this.q.multiply(q1.setFromAxisAngle(UP, this.bYaw));
     this.tryRail(true); this.hazards();
+  }
+  // butters: weight on one end of the board, flat spins, keeps a combo alive between jumps
+  butterStep(dt, sp) {
+    const I = this.input; if (!I.sty) this.styOk = true;
+    const on = I.sty && this.styOk && !this.done && sp > 4 && !this.c.inPipe(-this.p.z);
+    if (on) {
+      const [x, y] = dirs(Math.abs(I.x) > 0.4 ? I.x : I.gx, Math.abs(I.y) > 0.4 ? I.y : I.gy);
+      if (!this.butter) { this.butter = y < 0 ? -1 : 1; this.bEnd = this.butter * this.sw; this.bT = 0; this.bTgt = 0; this.bD = 0; } else if (y && !this.bTgt) { this.butter = y; this.bEnd = y * this.sw; }
+      this.bT += dt; if (x) { if (x !== this.bD || (this.bTgt * PI - this.bYaw) * -x < 1.1) this.bTgt -= x; } this.bD = x;
+    }
+    if (this.butter) {
+      const left = this.bTgt * PI - this.bYaw; this.bv = damp(this.bv, clamp(left * 7, -6.4, 6.4), 14, dt); this.bYaw += this.bv * dt;
+      if (!on && Math.abs(left) < 0.12) this.endButter();
+    }
+    return on;
+  }
+  endButter() {
+    const k = Math.round(this.bYaw / PI), n = Math.abs(k), T = this.bT; if (k & 1) { this.d.negate(); this.sw = -this.sw; }
+    if (T > 0.4 || n) this.addTrick(`${this.butter > 0 ? 'Nose' : 'Tail'} butter${n ? ' ' + n * 180 : ''}`, 60 + Math.min(T, 3) * 110 + n * 100);
+    this.nollie = this.butter > 0; this.butter = 0; this.bYaw -= k * PI; this.bv = 0; const y = this.bYaw; this.bYaw = 0; return y;
   }
   cxd(s) { return clamp((this.c.cx(s + 4) - this.c.cx(s)) / 4, -0.6, 0.6); }
 
   takeoff(popped) {
+    const I = this.input, s = -this.p.z; let yaw = 0; this.nollie = false; if (this.butter) yaw = this.endButter();
+    if (!popped && I.hold && this.charge > 0.25 && !this.c.inPipe(s) && [...this.c.jumps, ...this.c.cliffs].some(j => Math.abs(s - j.s) < 2.5)) { this.v.y += (2.6 + this.charge * 2.3) * 0.6; this.emit('pop', this.charge); } // held right through the lip: still jumps
     this.mode = 'air'; this.airT = 0; this.spin = 0; this.flip = 0; this.grabs = {}; this.grab = -1; this.takeSw = this.sw; this.wasHold = this.input.hold;
-    this.sv = -this.input.x * 1.2; this.fv = 0; this.pipeAir = this.c.inPipe(-this.p.z) && Math.abs(this.p.x) > 6.5 ? Math.sign(this.p.x) : 0;
+    this.sv = this.fv = 0; this.spin = yaw; this.spinT = Math.round(yaw / PI); this.flipT = this.spinD = this.flipD = 0; this.arm = popped; this.styOk = false; this.pipeAir = this.c.inPipe(-this.p.z) && Math.abs(this.p.x) > 6.5 ? Math.sign(this.p.x) : 0;
     if (this.pipeAir) { this.v.x = -this.pipeAir * 0.35; this.sv = 0; if (this.v.y > 1) this.v.y = clamp(this.v.y, 6.6, 9.6); }
     basisQ(this.d, this.n, this.q); this.B.copy(this.q); this.predict(); this.freshHold = false; this.emit('takeoff');
   }
@@ -138,16 +165,15 @@ export class Sim {
     if ((this.predT += dt) > 0.12) { this.predT = 0; this.predict(); }
     v.x += I.x * 0.5 * dt * (this.pipeAir ? 0 : 1);
     if (this.pipeAir) { const want = this.pipeAir * (c.def.pipe.flat + c.def.pipe.run - 0.75); v.x += ((want - p.x) * 5 - v.x * 3) * dt; }
-    // rotation: stick drives it, letting go settles onto the nearest landable angle
-    const boost = (this.flow >= 1 ? 1.15 : 1) * (0.82 + this.opts.st[1] * 0.06), tuckK = this.grab >= 0 ? 1.12 : 1;
-    const help = this.opts.assist && this.airT > 0.3, ax = Math.abs(I.x) > 0.25 && !(help && this.tland < 0.42) ? I.x : 0, ay = Math.abs(I.y) > 0.35 && !(help && this.tland < 0.62) ? I.y : 0;
-    if (ax) this.sv = damp(this.sv, -ax * 6.7 * boost * tuckK, 5.5, dt); else this.settle('spin', 'sv', PI, dt);
-    if (ay && !(ax && Math.abs(ax) > Math.abs(ay) * 1.9)) this.fv = damp(this.fv, -ay * 5.3 * boost * tuckK, 5.5, dt); else this.settle('flip', 'fv', TAU, dt);
+    // rotation: a flick is one 180 or one flip, holding keeps going. A stick still carving at the lip waits for a fresh push.
+    const boost = (this.flow >= 1 ? 1.15 : 1) * (0.82 + this.opts.st[1] * 0.06) * (this.grab >= 0 ? 1.08 : 1), [dx, dy] = dirs(I.x, I.y);
+    if (!this.arm && ((!dx && !dy) || this.airT > 0.3)) this.arm = true;
+    this.rotate('spin', 'sv', PI, this.arm ? -dx : 0, 7.4 * boost, dt); this.rotate('flip', 'fv', TAU, this.arm ? -dy : 0, 5.9 * boost, dt);
     this.spin += this.sv * dt; this.flip += this.fv * dt;
     // grabs
-    const mag = Math.hypot(I.gx, I.gy); let g = -1;
-    if (I.hold && (mag > 0.35 || I.keyGrab)) g = ((Math.round(Math.atan2(I.gx, I.gy) / (PI / 4)) % 8) + 8) % 8; else if (I.hold && this.airT > 0.22) g = 2;
-    if (g >= 0) { if (g !== this.grab) { this.grab = g; this.grabT = 0; } this.grabT += dt; if (this.grabT > 0.18) this.grabs[g] = (this.grabs[g] || 0) + dt; } else this.grab = -1;
+    const mag = Math.hypot(I.gx, I.gy); let g = -1; const dir8 = ((Math.round(Math.atan2(I.gx, I.gy) / (PI / 4)) % 8) + 8) % 8;
+    if (I.sty) g = mag > 0.35 ? 8 + dir8 : this.airT > 0.15 ? 16 : -1; else if (I.hold && (mag > 0.35 || I.keyGrab)) g = dir8; else if (I.hold && this.airT > 0.22) g = 2;
+    if (g >= 0) { if (g !== this.grab) { this.grab = g; this.grabT = 0; } this.grabT += dt; if (this.grabT > 0.08) this.grabs[g] = (this.grabs[g] || 0) + dt; } else this.grab = -1;
     // body frame eases toward the landing
     t1.set(0, 1, 0).applyQuaternion(this.B); const k = clamp(dt * (this.tland < 0.5 ? 6 : 1.6));
     t2.copy(t1).lerp(this.landN, k).normalize(); this.B.premultiply(q1.setFromUnitVectors(t1, t2)); this.B.normalize();
@@ -160,11 +186,17 @@ export class Sim {
     const h = c.height(p.x, -p.z);
     if (p.y <= h) { p.y = h; this.land(); } else this.hazards();
   }
-  settle(a, b, unit, dt) {
-    const vel = this[b], ang = this[a];
-    if (!this.opts.assist) { this[b] = damp(vel, 0, 1.2, dt); return; }
-    const urgent = this.tland < 0.45 ? 1.5 : 1, tgt = Math.round((ang + vel * (unit > 4 ? 0.34 : 0.2)) / unit) * unit, K = 105 * urgent, C = 18 * urgent;
-    this[b] += ((tgt - ang) * K * (unit > 4 ? 0.5 : 1) - vel * C * (unit > 4 ? 0.8 : 1)) * dt;
+  rotate(a, b, u, dir, vm, dt) {
+    const T = a + 'T', D = a + 'D', ang = this[a];
+    if (!this.opts.assist) { this[b] = dir ? damp(this[b], dir * vm, 5.5, dt) : damp(this[b], 0, 1.2, dt); return; }
+    let left = this[T] * u - ang;
+    if (dir && (dir !== this[D] || left * dir < (u > 4 ? 1.5 : 1.25))) {
+      const n = left * dir < -0.3 ? (dir > 0 ? Math.ceil(ang / u) : Math.floor(ang / u)) : this[T] + dir;
+      if (Math.abs(n * u - ang) / (vm * 1.35) + 0.14 < this.tland) this[T] = n; // only if there is air left to finish it
+    }
+    this[D] = dir; if (u < 4 && this.tland < 0.2 && Math.abs(this[T] * u - ang) > PI / 2) this[T] = Math.round(ang / u);
+    left = this[T] * u - ang; const V = Math.min(vm * 1.7, Math.max(vm, Math.abs(left) / Math.max(0.06, this.tland - 0.12)));
+    this[b] = damp(this[b], clamp(left * 8, -V, V), 14, dt);
   }
   land() {
     const { v, n, d } = this; this.c.normal(this.p.x, -this.p.z, n);
@@ -189,7 +221,7 @@ export class Sim {
       const a = this.railAt(r, s), dx = p.x - a.x, dy = p.y - a.y;
       if (!ground && v.y < 1 && dy < 3 && Math.abs(dx) < 1.7 && Math.abs(dx) > 0.05) v.x -= dx * 0.06;
       if (Math.abs(dx) < (this.opts.assist ? 1.0 : 0.55) && dy < (s < r.s0 + 2 ? 0.45 : 0.22) && dy > -0.55 && (v.y < 1.5 || ground)) {
-        const T = this.airT; this.rail = r; this.mode = 'rail'; this.railV = v.length(); this.railT = 0; this.railYaw = 0; this.press = 0; this.airOn = Math.round(Math.abs(this.spin) / PI) * 180;
+        const T = this.airT; this.rail = r; this.mode = 'rail'; this.railV = v.length(); this.railT = 0; this.railYaw = 0; this.press = 0; this.railSpin = 0; this.railOff = 0; this.blunt = 0; this.wasSty = this.input.sty; if (this.butter) this.endButter(); this.airOn = Math.round(Math.abs(this.spin) / PI) * 180;
         { t1.set(0, 0, -1).applyQuaternion(this.q); this.sw = t1.z > 0 ? -1 : 1; }
         this.railSw = this.sw; this.slid = {}; this.wasHold = this.input.hold; this.charge = 0; this.stat.rails++;
         if (T > 0.6 && this.airOn >= 180) this.addTrick(`${this.airOn} on`, this.airOn * 1.1); this.emit('rail', r); return true;
@@ -206,18 +238,21 @@ export class Sim {
     const a = this.railAt(r, -p.z), dir = a.dir.clone();
     this.railV = Math.max(5, this.railV + (-dir.y * G - 0.02 * G - 0.004 * this.railV ** 2) * dt); v.copy(dir).multiplyScalar(this.railV); p.addScaledVector(v, dt);
     const b = this.railAt(r, -p.z); p.x = damp(p.x, b.x, 18, dt); p.y = damp(p.y, b.y + 0.03, 40, dt);
-    this.railYaw = damp(this.railYaw, Math.abs(I.x) > 0.3 ? -Math.sign(I.x) * PI / 2 : 0, 9, dt); this.press = damp(this.press, Math.abs(I.y) > 0.4 && Math.abs(I.x) < 0.5 ? I.y : 0, 8, dt);
-    const k = Math.abs(this.railYaw) > 1 ? (this.railYaw > 0 ? 'Boardslide' : 'Lipslide') : this.press > 0.5 ? 'Nose press' : this.press < -0.5 ? 'Tail press' : '50-50';
+    const [dx, dy] = dirs(Math.abs(I.x) > 0.4 || !I.sty ? I.x : I.gx, Math.abs(I.y) > 0.4 || !I.sty ? I.y : I.gy), bl = I.sty && dy ? dy : 0;
+    if (I.sty && !this.wasSty && !dy) { this.sw = -this.sw; this.railSpin -= PI; this.slid['Switch-up'] = (this.slid['Switch-up'] || 0) + 0.5; this.emit('rail', r); } this.wasSty = I.sty;
+    this.railSpin = damp(this.railSpin, 0, 8, dt); this.blunt = damp(this.blunt, bl, 9, dt);
+    this.railYaw = damp(this.railYaw, bl ? (dx > 0 ? -1 : 1) * PI / 2 : dx ? -dx * PI / 2 : 0, 9, dt); this.press = damp(this.press, dy && !dx && !bl ? dy : 0, 8, dt); this.railOff = damp(this.railOff, dx || bl ? -dy * 0.5 : 0, 9, dt);
+    const side = Math.abs(this.railYaw) > 1, k = side && this.blunt > 0.5 ? 'Nosebluntslide' : side && this.blunt < -0.5 ? 'Bluntslide' : side && this.railOff < -0.25 ? 'Noseslide' : side && this.railOff > 0.25 ? 'Tailslide' : side ? (this.railYaw > 0 ? 'Boardslide' : 'Lipslide') : this.press > 0.5 ? 'Nose press' : this.press < -0.5 ? 'Tail press' : '50-50';
     this.slid[k] = (this.slid[k] || 0) + dt;
     d.copy(dir).multiplyScalar(this.sw); n.set(0, 1, 0).addScaledVector(dir, -dir.y).normalize(); basisQ(d, n, this.q);
-    this.q.multiply(q1.setFromAxisAngle(UP, this.railYaw)).multiply(q1.setFromAxisAngle(X, -this.press * this.sw * 0.2)); this.B.copy(this.q);
+    this.q.multiply(q1.setFromAxisAngle(UP, this.railYaw + this.railSpin)).multiply(q1.setFromAxisAngle(X, -this.press * this.sw * 0.2 - this.blunt * this.sw * 0.42)); this.B.copy(this.q);
     if (I.hold) this.charge = Math.min(1, this.charge + dt * 2.4);
     const off = -p.z > r.s1 - 0.05, pop = this.wasHold && !I.hold; this.wasHold = I.hold;
     if (off || pop) {
       if (pop) { v.y += 2.6 + this.charge * 2.8; this.emit('pop', this.charge); } else v.y += 1.2;
-      const names = Object.entries(this.slid).filter(e => e[1] > 0.12).sort((x, y) => y[1] - x[1]).slice(0, 2).map(e => e[0]);
-      this.addTrick(names.join(' to ') || '50-50', 180 + this.railT * 260 + (names.length > 1 ? 200 : 0) + (names[0] !== '50-50' ? 180 : 0));
-      const yaw = this.railYaw; this.n.copy(n); d.copy(dir).multiplyScalar(this.sw); this.rail = null; this.lockN = 0.5; p.y += 0.05; this.takeoff(pop); this.spin = yaw; this.charge = 0;
+      const names = Object.entries(this.slid).filter(e => e[1] > 0.12).sort((x, y) => y[1] - x[1]).slice(0, 3).map(e => e[0]);
+      this.addTrick(names.join(' to ') || '50-50', 180 + this.railT * 260 + (names.length - 1) * 200 + names.reduce((m, k) => Math.max(m, /blunt/i.test(k) ? 380 : /Noses|Tails/.test(k) ? 280 : k !== '50-50' ? 180 : 0), 0));
+      const yaw = this.railYaw + this.railSpin; this.n.copy(n); d.copy(dir).multiplyScalar(this.sw); this.rail = null; this.lockN = 0.5; p.y += 0.05; this.takeoff(pop); this.spin = yaw; this.spinT = Math.round(yaw / PI); this.charge = 0;
     }
   }
 
@@ -238,7 +273,7 @@ export class Sim {
   }
   scat(k) { this.sc ||= new Map(); let v = this.sc.get(k); if (!v) { v = this.c.scatter(k, 40); this.sc.set(k, v); } return v; }
 
-  crash(why) { this.mode = 'crash'; this.crashT = 0; this.stat.crashes++; this.dropCombo(); this.flow = 0; this.grab = -1; this.rv = new V((Math.random() - 0.5) * 6 - 5, (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 6); this.emit('crash', why); }
+  crash(why) { this.mode = 'crash'; this.butter = 0; this.bYaw = this.bv = 0; this.crashT = 0; this.stat.crashes++; this.dropCombo(); this.flow = 0; this.grab = -1; this.rv = new V((Math.random() - 0.5) * 6 - 5, (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 6); this.emit('crash', why); }
   crashStep(dt) {
     const { p, v, c, n } = this; this.crashT += dt; v.y -= G * dt; p.addScaledVector(v, dt); const h = c.height(p.x, -p.z);
     if (p.y < h) { p.y = h; c.normal(p.x, -p.z, n); const i = v.dot(n); if (i < 0) v.addScaledVector(n, -i * 1.25); v.multiplyScalar(Math.exp(-1.7 * dt)); }
@@ -253,16 +288,21 @@ export class Sim {
   }
 
   // --- scoring
+  airName() { // what this jump is so far; also drives the live read-out
+    const sp = Math.round(Math.abs(this.spin) / PI) * 180, fl = Math.round(Math.abs(this.flip) / TAU), names = [], back = this.flip > 0, tot = sp + fl * 360, pipe = this.pipeAir;
+    const side = (this.spin > 0) === !this.opts.goofy ? 'Frontside' : 'Backside', mult = ['', '', 'Double ', 'Triple ', 'Quad '][Math.min(fl, 4)];
+    if (this.takeSw < 0) names.push('Switch'); if (this.nollie) names.push('Nollie');
+    if (fl) names.push(sp < 180 ? mult + (back ? 'Backflip' : 'Frontflip') : pipe && fl === 1 && sp === 180 ? (back ? 'Crippler' : 'McTwist') : pipe && fl === 1 && sp === 360 && this.takeSw < 0 ? 'Haakon Flip' : `${mult}${sp === 180 ? (back ? 'Rodeo' : 'Misty') : back ? 'Cork' : 'Underflip'} ${tot}`);
+    else if (sp) names.push(pipe && this.spin * pipe < 0 && sp < 540 ? `Alley-oop ${sp}` : `${side} ${sp}`);
+    for (const [g, t] of Object.entries(this.grabs)) if (t > 0.05) names.push((t > 0.75 && g < 16 ? 'Tweaked ' : '') + GRABS[g]);
+    return { sp, fl, tot, names, real: names.length > (this.takeSw < 0 ? 1 : 0) + (this.nollie ? 1 : 0) };
+  }
   scoreAir(T, q) {
-    const sp = Math.round(Math.abs(this.spin) / PI) * 180, fl = Math.round(Math.abs(this.flip) / TAU), names = []; let pts = Math.round(T * T * 60);
-    const side = (this.spin > 0) === !this.opts.goofy ? 'Frontside' : 'Backside', tot = sp + fl * 360;
-    if (fl) { const mult = ['', '', 'Double ', 'Triple ', 'Quad '][Math.min(fl, 4)]; pts += 420 * fl * (0.7 + fl * 0.3);
-      if (sp < 180) names.push(mult + (this.flip > 0 ? 'Backflip' : 'Frontflip')); else names.push(`${mult}${sp === 180 ? (this.flip > 0 ? 'Rodeo' : 'Misty') : 'Cork'} ${tot}`); } else if (sp) names.push(`${side} ${sp}`);
-    pts += sp / 180 * 110 * (1 + sp / 900);
-    for (const [g, t] of Object.entries(this.grabs)) { names.push(GRABS[g]); pts += 120 + t * 260; }
-    if (this.takeSw < 0 && names.length) { names.unshift('Switch'); pts *= 1.2; }
-    if (this.pipeAir) { this.stat.pipe++; pts += 150; if (!names.length) names.push('Pipe air'); }
-    if (!names.length) { if (T < 0.95) return; names.push(T > 2 ? 'Huge air' : 'Straight air'); }
+    const { sp, fl, tot, names, real } = this.airName(); let pts = T * T * 60 + 420 * fl * (0.7 + fl * 0.3) + sp / 180 * 110 * (1 + sp / 900);
+    for (const [g, t] of Object.entries(this.grabs)) if (t > 0.05) pts += (g > 7 && g < 16 ? 190 : 120) + t * 260 + (t > 0.75 ? 120 : 0);
+    if (real && this.takeSw < 0) pts *= 1.2; if (real && this.nollie) pts *= 1.1;
+    if (this.pipeAir) { this.stat.pipe++; pts += 150; if (!real) names.push('Pipe air'); }
+    else if (!real) { if (T < 0.95) return; names.push(T > 2 ? 'Huge air' : 'Straight air'); }
     if (sp) this.stat.spin = Math.max(this.stat.spin, tot); else if (fl) this.stat.spin = Math.max(this.stat.spin, fl * 360);
     pts *= [0.6, 1, 1.3][q]; this.addTrick(names.join(' '), pts, false, ['Sketchy', 'Clean', 'Stomped'][q]);
     this.flow = clamp(this.flow + pts / 2600);
@@ -274,7 +314,7 @@ export class Sim {
     this.emit('trick', { name, pts, minor, grade, mult: this.mult });
   }
   get mult() { return Math.min(8, 1 + (this.combo.length - 1) * 0.5); }
-  scoreStep(dt) { if (this.combo.length && this.mode === 'ground') { this.comboT += dt; if (this.comboT > 2.6) this.bank(); } this.flow = clamp(this.flow - dt * (this.flow >= 1 ? 0.0 : 0.012)); if (this.flow >= 1) { this.flowT = (this.flowT || 0) + dt; if (this.flowT > 9) { this.flow = 0.2; this.flowT = 0; } } }
+  scoreStep(dt) { if (this.combo.length && this.mode === 'ground' && !(this.butter && this.bT < 3.5)) { this.comboT += dt; if (this.comboT > 2.6) this.bank(); } this.flow = clamp(this.flow - dt * (this.flow >= 1 ? 0.0 : 0.012)); if (this.flow >= 1) { this.flowT = (this.flowT || 0) + dt; if (this.flowT > 9) { this.flow = 0.2; this.flowT = 0; } } }
   bank() { if (!this.combo.length) return; const pts = Math.round(this.comboPts * this.mult / 10) * 10; this.score += pts; this.emit('bank', { pts, n: this.combo.length }); this.combo = []; this.comboPts = 0; }
   dropCombo() { if (this.combo.length) this.emit('drop'); this.combo = []; this.comboPts = 0; }
 }

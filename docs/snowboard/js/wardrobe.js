@@ -3,6 +3,15 @@ import * as T from '../lib/three.module.min.js';
 import { noise, clamp, rng } from './util.js';
 
 export const TOPS = [
+  { name: 'Grey hoodie', kind: 'hoodie', pat: 'blank', c: ['#918b82'] },
+  { name: 'Plain black hoodie', kind: 'hoodie', pat: 'blank', c: ['#1c1d20'] },
+  { name: 'Cream hoodie', kind: 'hoodie', pat: 'blank', c: ['#e2d3b4'] },
+  { name: 'Navy crewneck', kind: 'crew', pat: 'blank', c: ['#273042'] },
+  { name: 'Grey crewneck', kind: 'crew', pat: 'blank', c: ['#7b766e'] },
+  { name: 'Forest crewneck', kind: 'crew', pat: 'blank', c: ['#38493a'] },
+  { name: 'White long sleeve', kind: 'crew', pat: 'blank', c: ['#efe9dd'] },
+  { name: 'Black shell', kind: 'shell', pat: 'blank', c: ['#202226'] },
+  { name: 'Olive shell', kind: 'shell', pat: 'blank', c: ['#5b5f45'] },
   { name: 'Fjord knit', kind: 'knit', pat: 'nordic', c: ['#1d2f4a', '#efe8d8', '#c23b2a'] },
   { name: 'Rugby stripe', kind: 'knit', pat: 'stripe', c: ['#1f5a41', '#f2e9d2', '#e2912b'] },
   { name: 'Grandpa argyle', kind: 'knit', pat: 'argyle', c: ['#6d2437', '#d9b98a', '#2a3b4f'] },
@@ -15,10 +24,13 @@ export const TOPS = [
   { name: 'Rust puffer', kind: 'puffer', c: ['#c4491d', '#23272b', '#0e0f10'] },
 ];
 export const PANTS = [
+  { name: 'Plain black', pat: 'twill', c: ['#202124'] }, { name: 'Charcoal', pat: 'twill', c: ['#4c4945'] }, { name: 'Light grey', pat: 'twill', c: ['#b0a99d'] }, { name: 'Khaki', pat: 'twill', c: ['#a8946f'] },
+  { name: 'Olive', pat: 'twill', c: ['#585b43'] }, { name: 'Navy', pat: 'twill', c: ['#2a303e'] }, { name: 'Light wash', pat: 'denim', c: ['#7590ab', '#a5bace'] }, { name: 'Black denim', pat: 'denim', c: ['#25272b', '#3f434a'] },
   { name: 'Washed denim', pat: 'denim', c: ['#38536f', '#6d8ba8'] }, { name: 'Sand cargo', pat: 'twill', c: ['#b39a6e', '#a48b60'] }, { name: 'Black XXL', pat: 'twill', c: ['#1d1e21', '#191a1c'] },
   { name: 'Woodland', pat: 'camo', c: ['#6d7049', '#3b3f2b', '#a2946a', '#23231d'] }, { name: 'Brown cord', pat: 'cord', c: ['#7a4f2e', '#5e3b21'] }, { name: 'Snow white', pat: 'twill', c: ['#e6e4de', '#d9d6cf'] }, { name: 'Tartan', pat: 'tartan', c: ['#8e2324', '#1c2a22', '#e2c35a'] },
 ];
 export const HEADS = [
+  { name: 'Grey beanie', kind: 'beanie', c: '#8a857d' }, { name: 'Navy beanie', kind: 'beanie', c: '#24314c' }, { name: 'Cream beanie', kind: 'beanie', c: '#ddd3bd' }, { name: 'Olive beanie', kind: 'beanie', c: '#555a3f' }, { name: 'Black cap', kind: 'cap', c: '#1b1c1f' }, { name: 'Tan cap', kind: 'cap', c: '#a88d63' },
   { name: 'Slouch beanie', kind: 'beanie', c: '#d9772b' }, { name: 'Black beanie', kind: 'beanie', c: '#1b1c1f' }, { name: 'Pom beanie', kind: 'pom', c: '#b52f2f', c2: '#f0e8d8' }, { name: 'Cream pom', kind: 'pom', c: '#e6dcc6', c2: '#2a4a6b' }, { name: 'Helmet', kind: 'helmet', c: '#1c1f22' }, { name: 'White helmet', kind: 'helmet', c: '#e9e9e6' },
 ];
 export const LENSES = [{ name: 'Ember', c: '#ff7a2a' }, { name: 'Ice', c: '#5a9cff' }, { name: 'Mint', c: '#4fd0a8' }, { name: 'Rose', c: '#ff5a9d' }, { name: 'Gold', c: '#ffc933' }, { name: 'Smoke', c: '#77818c' }];
@@ -54,11 +66,11 @@ export function topTexture(t) {
   const [c, g] = canvas(1024, 1200), S = 16, W = 64, H = 75, R = rng(3), col = t.c;
   if (t.kind === 'knit') { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = i - 32, y = H - 1 - j, base = KNIT[t.pat](x, y, col), px = i * S, py = j * S; let k = 0.9 + R() * 0.14; if (t.pat === 'cable') { const m = ((x % 16) + 16) % 16, w = Math.sin(y * 0.52) * 3.2; k *= Math.abs(m - 8 - w) < 1.8 || Math.abs(m - 8 + w) < 1.8 ? 1.12 : Math.abs(m - 8) < 5 ? 0.74 : m < 1 ? 0.7 : 0.94; } if (y < 6 || y > 70) k *= x & 1 ? 0.72 : 1.04;
       g.fillStyle = shade(base, k * 0.56); g.fillRect(px, py, S, S); g.lineCap = 'round'; g.lineWidth = 6.4; g.strokeStyle = shade(base, k * 1.04); g.beginPath(); g.moveTo(px + 3, py - 1); g.lineTo(px + 7.2, py + 13); g.moveTo(px + 13, py - 1); g.lineTo(px + 8.8, py + 13); g.stroke(); } }
-  else if (t.kind === 'hoodie') { g.fillStyle = col[0]; g.fillRect(0, 0, 1024, 1200); const X = v => 512 + v * 1600, Y = v => 1200 - (v - 0.75) * 1600; g.strokeStyle = shade(col[0], 0.62); g.lineWidth = 5; // kangaroo pocket
-    g.beginPath(); g.moveTo(X(-0.15), Y(0.87)); g.lineTo(X(-0.15), Y(0.94)); g.lineTo(X(-0.09), Y(1.03)); g.lineTo(X(0.09), Y(1.03)); g.lineTo(X(0.15), Y(0.94)); g.lineTo(X(0.15), Y(0.87)); g.stroke();
+  else if (t.kind !== 'puffer') { g.fillStyle = col[0]; g.fillRect(0, 0, 1024, 1200); const X = v => 512 + v * 1600, Y = v => 1200 - (v - 0.75) * 1600; g.strokeStyle = shade(col[0], 0.62); g.lineWidth = 5; // kangaroo pocket
+    if (t.kind === 'hoodie' && t.pat !== 'blank') { g.beginPath(); g.moveTo(X(-0.15), Y(0.87)); g.lineTo(X(-0.15), Y(0.94)); g.lineTo(X(-0.09), Y(1.03)); g.lineTo(X(0.09), Y(1.03)); g.lineTo(X(0.15), Y(0.94)); g.lineTo(X(0.15), Y(0.87)); g.stroke(); }
     if (t.pat === 'sun') { for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? col[1] : col[2]; g.beginPath(); g.arc(X(0), Y(1.17), 150 - i * 30, Math.PI, 0); g.fill(); } g.fillStyle = col[1]; for (let i = 0; i < 3; i++) g.fillRect(X(0) - 150 + i * 22, Y(1.16) + i * 17, 300 - i * 44, 8); }
     if (t.pat === 'bolt') { g.fillStyle = col[1]; g.beginPath(); for (const [x, y] of [[0.02, 1.34], [-0.065, 1.2], [-0.005, 1.2], [-0.03, 1.08], [0.07, 1.235], [0.008, 1.235]]) g.lineTo(X(x), Y(y)); g.fill(); g.strokeStyle = col[1]; g.lineWidth = 7; g.beginPath(); g.arc(X(0), Y(1.21), 205, 0, 7); g.stroke(); }
-    g.strokeStyle = '#f3efe4'; g.lineWidth = 9; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * 0.035), Y(1.46)); g.lineTo(X(s * 0.045), Y(1.27)); g.stroke(); } for (let y = 1118; y < 1200; y += 1) if (y > 1120) for (let x = 0; x < 1024; x += 14) { g.fillStyle = 'rgba(0,0,0,.035)'; g.fillRect(x, y, 7, 1); }
+    g.strokeStyle = '#f3efe4'; g.lineWidth = 9; if (t.kind === 'hoodie' && t.pat !== 'blank') for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * 0.035), Y(1.46)); g.lineTo(X(s * 0.045), Y(1.27)); g.stroke(); } for (let y = 1118; y < 1200; y += 1) if (y > 1120) for (let x = 0; x < 1024; x += 14) { g.fillStyle = 'rgba(0,0,0,.035)'; g.fillRect(x, y, 7, 1); }
     for (let i = 0; i < 16000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},.07)`; g.fillRect(R() * 1024, R() * 1200, 3, 3); } }
   else { g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1200); }
   return tex(c);
@@ -77,6 +89,7 @@ export function swatch(kind, o) { // small preview for the menu
   const t = kind === 'top' ? (o.kind === 'puffer' ? null : topTexture(o)) : kind === 'pants' ? pantsTexture(o) : null, [c, g] = canvas(140, 140);
   if (kind === 'top') { g.beginPath(); for (const [x, y] of [[48, 10], [92, 10], [132, 40], [116, 74], [104, 62], [104, 132], [36, 132], [36, 62], [24, 74], [8, 40]]) g.lineTo(x, y); g.clip(); if (t) { g.drawImage(t.image, 130, 0, 764, 1200, 6, -14, 128, 156); } else { for (let i = 0; i < 9; i++) { g.fillStyle = i < 3 ? o.c[1] : o.c[0]; g.fillRect(0, 10 + i * 14, 140, 13); } } }
   else if (kind === 'pants') { g.beginPath(); for (const [x, y] of [[40, 6], [100, 6], [124, 134], [76, 134], [70, 54], [64, 134], [16, 134]]) g.lineTo(x, y); g.clip(); g.drawImage(t.image, 0, 0, 140, 140); }
+  else if (kind === 'head' && o.kind === 'cap') { g.fillStyle = o.c; g.beginPath(); g.ellipse(76, 84, 46, 50, 0, Math.PI, 0); g.fill(); g.fillStyle = shade(o.c, 0.75); g.beginPath(); g.ellipse(34, 86, 32, 9, -0.12, 0, 7); g.fill(); }
   else if (kind === 'head') { g.fillStyle = o.c; g.beginPath(); g.ellipse(70, 84, 46, 58, 0, Math.PI, 0); g.fill(); if (o.kind === 'helmet') g.fillRect(20, 80, 106, 16); else { g.fillStyle = o.c2 || shade(o.c, 0.8); g.fillRect(20, 78, 100, 26); } if (o.kind === 'pom') { g.fillStyle = o.c2; g.beginPath(); g.arc(70, 24, 19, 0, 7); g.fill(); } }
   else { const q = g.createLinearGradient(0, 40, 140, 100); q.addColorStop(0, o.c); q.addColorStop(0.5, shade(o.c, 1.35)); q.addColorStop(1, shade(o.c, 0.45)); g.fillStyle = '#15171a'; g.beginPath(); g.roundRect ? g.roundRect(8, 38, 124, 66, 30) : g.rect(8, 38, 124, 66); g.fill(); g.fillStyle = q; g.beginPath(); g.roundRect ? g.roundRect(17, 46, 106, 50, 23) : g.rect(17, 46, 106, 50); g.fill(); }
   t?.dispose(); return c;
