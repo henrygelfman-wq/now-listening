@@ -13,7 +13,7 @@ export const LEVELS = [
     sun: [0.62, 0.62, -0.48], sunCol: 0xfff1dc, sunI: 3.5, skyCol: 0x9cc4f2, gndCol: 0xc9d8ea, hemiI: 1.25, exposure: 1.0,
     sky: { top: 0x0d47a0, mid: 0x3f86d6, hor: 0xc4def3, cloud: 0.42 }, haze: 0xbdd5ec, hazeSun: 0xfdf3e0, hazeD: 0.00042, sea: -165, wind: 0, snowfall: 0,
     lift: true, gates: true,
-    goals: [{ t: 'score', n: 15000 }, { t: 'gates', n: 10 }, { t: 'air', n: 2.4 }],
+    goals: [{ t: 'score', n: 15000 }, { t: 'gates', n: 10 }, { t: 'air', n: 2.4 }, { t: 'trick', re: 'Method', label: 'Land a trick with a Method' }, { t: 'letters', n: 6 }],
     build() {
       return {
         cliffs: [{ s: 420, d: 3.6, u: 0, w: 60 }, { s: 960, d: 5, u: 0, w: 60 }, { s: 1540, d: 6.5, u: 0, w: 60 }],
@@ -32,7 +32,7 @@ export const LEVELS = [
     sun: [-0.72, 0.3, -0.52], sunCol: 0xffc07a, sunI: 3.9, skyCol: 0x8fb0dd, gndCol: 0xb7b4c6, hemiI: 1.05, exposure: 0.98,
     sky: { top: 0x1d4a8a, mid: 0x7fa3c9, hor: 0xffcf95, cloud: 0.6 }, haze: 0xd9c3b4, hazeSun: 0xffc98a, hazeD: 0.0006, sea: -150, wind: 0, snowfall: 0,
     lift: true, park: true,
-    goals: [{ t: 'score', n: 20000 }, { t: 'rails', n: 5 }, { t: 'spin', n: 720 }],
+    goals: [{ t: 'score', n: 20000 }, { t: 'rails', n: 5 }, { t: 'spin', n: 720 }, { t: 'trick', re: 'Tailslide|Noseslide', label: 'Land a noseslide or tailslide' }, { t: 'letters', n: 6 }],
     build() {
       const R = [], J = [];
       R.push(rail(110, 15, { u: -6, type: 'box' }), rail(110, 15, { u: 6, type: 'rail' }));
@@ -54,7 +54,7 @@ export const LEVELS = [
     sun: [0.3, 0.75, -0.55], sunCol: 0xf2f4f6, sunI: 2.0, skyCol: 0xc3ced9, gndCol: 0x8f9dab, hemiI: 1.75, exposure: 1.06,
     sky: { top: 0x8d9aa8, mid: 0xb0bbc6, hor: 0xd3dae1, cloud: 0.15 }, haze: 0xc8d0d8, hazeSun: 0xe0e6eb, hazeD: 0.0046, sea: -400, wind: 1, snowfall: 1,
     powder: true,
-    goals: [{ t: 'score', n: 14000 }, { t: 'near', n: 8 }, { t: 'noCrash', n: 1 }],
+    goals: [{ t: 'score', n: 14000 }, { t: 'near', n: 8 }, { t: 'noCrash', n: 1 }, { t: 'trick', re: 'butter', label: 'Land a butter' }, { t: 'letters', n: 6 }],
     build() {
       const c = [], j = [], r = [], q = rng(5);
       for (let s = 210; s < 1500; s += 215) c.push({ s, d: 2.6 + q() * 2.6, u: 0, w: 60 });
@@ -70,7 +70,7 @@ export const LEVELS = [
     sun: [-0.4, 0.62, -0.5], sunCol: 0xa9c4f5, sunI: 0.55, skyCol: 0x34507e, gndCol: 0x2b3a56, hemiI: 0.75, exposure: 1.05,
     sky: { top: 0x02050e, mid: 0x081326, hor: 0x1a2c4a, cloud: 0.1, night: 1 }, haze: 0x122038, hazeSun: 0x2a3f63, hazeD: 0.0011, sea: -120, wind: 0, snowfall: 0.25,
     lamps: true, park: true, pipe: { s0: 48, s1: 850, flat: 4.2, r: 6.4, run: 6.0 },
-    goals: [{ t: 'score', n: 50000 }, { t: 'pipe', n: 10 }, { t: 'spin', n: 720 }],
+    goals: [{ t: 'score', n: 50000 }, { t: 'pipe', n: 10 }, { t: 'spin', n: 720 }, { t: 'trick', re: 'McTwist|Crippler|Haakon', label: 'Land a McTwist or Crippler' }, { t: 'letters', n: 6 }],
     build() { return { jumps: [], rails: [], cliffs: [] }; },
   },
   {
@@ -80,7 +80,7 @@ export const LEVELS = [
     sun: [0.42, 0.27, -0.86], sunCol: 0xff9a68, sunI: 4.0, skyCol: 0x8fa3d6, gndCol: 0xa79fbe, hemiI: 1.15, exposure: 0.98,
     sky: { top: 0x24468c, mid: 0x8d95c4, hor: 0xffb596, cloud: 0.5 }, haze: 0xc9b0be, hazeSun: 0xffb58c, hazeD: 0.0006, sea: -170, wind: 0.4, snowfall: 0.12,
     avalanche: true, powder: true, rocks: 1,
-    goals: [{ t: 'survive', n: 1 }, { t: 'score', n: 20000 }, { t: 'speed', n: 110 }],
+    goals: [{ t: 'survive', n: 1 }, { t: 'score', n: 20000 }, { t: 'speed', n: 110 }, { t: 'trick', re: 'Double|Triple|Quad', label: 'Land a double flip' }, { t: 'letters', n: 6 }],
     build() {
       const c = [], j = [], q = rng(9);
       for (let s = 260; s < 2150; s += 290) c.push({ s, d: 4 + q() * 5, u: 0, w: 80 });
@@ -88,10 +88,72 @@ export const LEVELS = [
       return { cliffs: c, jumps: j, rails: [] };
     },
   },
+  {
+    id: 'skyhook', name: 'Skyhook Line', kind: 'Mega jump line', time: '11:30, high noon', temp: '-6°',
+    blurb: 'Six huge jumps in a row, each one bigger. More air than anywhere else.',
+    length: 1750, slope: 0.33, half: 19, wander: 5, roll: 0.15, rough: 0.02, groom: 1, bank: 1.2, treeline: 34, treeDensity: 0.35, seed: 91, spin: 1.4,
+    sun: [-0.45, 0.72, -0.5], sunCol: 0xfff4e2, sunI: 3.6, skyCol: 0x8fbdf5, gndCol: 0xcad9ec, hemiI: 1.2, exposure: 0.98,
+    sky: { top: 0x083a94, mid: 0x2f79d2, hor: 0xb8d9f4, cloud: 0.55 }, haze: 0xb3d0ec, hazeSun: 0xfdf3e0, hazeD: 0.0004, sea: -140, wind: 0.2, snowfall: 0,
+    lift: true, park: true,
+    goals: [{ t: 'score', n: 45000 }, { t: 'air', n: 3.4 }, { t: 'spin', n: 1080 }, { t: 'trick', re: 'Double|Triple|Quad', label: 'Land a double flip or bigger' }, { t: 'letters', n: 6 }],
+    build() { return { cliffs: [], rails: [], jumps: [0, 1, 2, 3, 4, 5].map(i => jump(190 + i * 248, { h: 2.5 + i * 0.27, len: 10 + i * 0.7, w: 11, gap: 12 + i * 2, land: 40 + i * 4, bump: 5 + i * 1.1 })) }; },
+  },
+  {
+    id: 'slush', name: 'Slush Garden', kind: 'Spring rail park', time: '18:40, last lap', temp: '+5°',
+    blurb: 'Soft spring snow and thirty rails. Link them without touching the ground.',
+    length: 1500, slope: 0.24, half: 21, wander: 6, roll: 0.2, rough: 0.05, groom: 0.5, bank: 0.7, treeline: 24, treeDensity: 0.8, seed: 113, spin: 2.9,
+    sun: [0.66, 0.24, -0.6], sunCol: 0xff9f7a, sunI: 3.8, skyCol: 0xa79ad6, gndCol: 0xc7a9b4, hemiI: 1.15, exposure: 0.98,
+    sky: { top: 0x3a3f8f, mid: 0xb07fb4, hor: 0xffb48c, cloud: 0.7 }, haze: 0xdcb3b8, hazeSun: 0xffb58c, hazeD: 0.0006, sea: -130, wind: 0, snowfall: 0,
+    lift: true, park: true,
+    goals: [{ t: 'score', n: 25000 }, { t: 'rails', n: 10 }, { t: 'combo', n: 6 }, { t: 'trick', re: 'blunt', label: 'Land any blunt slide' }, { t: 'letters', n: 6 }],
+    build() {
+      const R = [], J = [], T = ['rail', 'box', 'kink', 'rainbow']; let k = 0;
+      for (let s = 90; s < 1400; s += 128) { // three lines of two linked features
+        for (const u of [-9, 0, 9]) { const t = T[(k * 7 + (u + 9) / 9) % 4], n = u ? 15 : 19; R.push(rail(s, n, { u, type: t, h: 0.55 + (k % 3) * 0.12 })); if (u || k % 2) R.push(rail(s + n + 12, 14, { u, type: T[(k * 5 + 1 + (u + 9) / 9) % 3], h: 0.55 })); }
+        k++;
+      }
+      for (const s of [720, 1230]) for (let i = R.length; i--;) if (R[i].s1 > s - 32 && R[i].s0 < s + 62) R.splice(i, 1);
+      J.push(jump(720, { h: 2.4, len: 9, gap: 11, land: 34, bump: 4 }), jump(1230, { h: 2.9, len: 11, gap: 14, land: 38, bump: 6 }));
+      return { jumps: J, rails: R, cliffs: [] };
+    },
+  },
+  {
+    id: 'moon', name: 'Moonshadow', kind: 'Night backcountry', time: '23:50, full moon', temp: '-16°',
+    blurb: 'Untouched powder under a full moon. Pillow drops, big cliffs, nobody else out.',
+    length: 2000, slope: 0.35, half: 28, wander: 42, roll: 2.2, rough: 0.4, groom: 0, bank: 1.1, treeline: 14, treeDensity: 0.7, seed: 131, spin: 5.6,
+    sun: [0.36, 0.55, -0.7], sunCol: 0xbcd4ff, sunI: 1.9, skyCol: 0x4a6aa5, gndCol: 0x42557e, hemiI: 0.95, exposure: 1.12,
+    sky: { top: 0x040a1c, mid: 0x0e1f3e, hor: 0x2c4470, cloud: 0.2, night: 1 }, haze: 0x1f3358, hazeSun: 0x5877a8, hazeD: 0.0009, sea: -160, wind: 0.2, snowfall: 0.12,
+    powder: true, open: true, rocks: 1,
+    goals: [{ t: 'score', n: 25000 }, { t: 'air', n: 3 }, { t: 'noCrash', n: 1 }, { t: 'trick', re: 'Backflip|Frontflip|Rodeo|Misty|Cork|Underflip', label: 'Land any flip' }, { t: 'letters', n: 6 }],
+    build() {
+      const c = [], j = [], q = rng(21);
+      for (let s = 240; s < 1850; s += 260) c.push({ s, d: 3 + q() * 4.5, u: 0, w: 60 });
+      for (let s = 130; s < 1850; s += 260) j.push(jump(s, { u: (q() - 0.5) * 18, h: 1.9 + q() * 0.8, len: 8, w: 7, gap: 9, land: 30, bump: 3 }));
+      return { cliffs: c, jumps: j, rails: [380, 900, 1420].map(s => rail(s, 15, { u: (q() - 0.5) * 14, type: 'log' })) };
+    },
+  },
 ];
 
+// A fresh line every calendar day: same for everyone, built from the date.
+export function dailyLevel(day) {
+  const q = rng(day * 7919 + 13), mood = LEVELS[[0, 1, 5, 6, 7][Math.floor(q() * 5)]], wild = q() < 0.4, f = v => Math.floor(q() * v), dt = String(day);
+  return { ...mood, id: 'daily', date: day, name: 'Daily Line', kind: wild ? 'New today, freeride mix' : 'New today, park mix', blurb: 'A mountain built from today\'s date. It is gone tomorrow.', length: 1500 + f(4) * 100, slope: 0.27 + q() * 0.06, half: 22, wander: wild ? 34 : 14, roll: wild ? 1.6 : 0.4, rough: wild ? 0.3 : 0.04, groom: wild ? 0 : 1, treeline: 26, treeDensity: 0.4 + q() * 0.5, seed: 200 + day % 997, powder: false, open: false, gates: false, rocks: wild ? 1 : 0, park: !wild, lift: !wild,
+    goals: [{ t: 'score', n: 20000 }, { t: 'combo', n: 4 }, { t: 'spin', n: 540 + f(3) * 180 }, { t: 'trick', re: ['Method', 'Tweaked', 'Rocket', 'Stalefish', 'Backflip'][f(5)], label: '' }, { t: 'letters', n: 6 }].map(g => g.t === 'trick' ? { ...g, label: `Land a trick with a ${g.re === 'Tweaked' ? 'tweaked grab' : g.re === 'Rocket' ? 'Rocket Air' : g.re}` } : g),
+    build() {
+      const R = rng(day), c = [], j = [], r = []; let s = 130, last = '';
+      while (s < this.length - 150) {
+        let k = R() < 0.5 ? 'jump' : wild && R() < 0.5 ? 'cliff' : 'rail'; if (k === last) k = k === 'jump' ? 'rail' : 'jump'; last = k; const z = R();
+        if (k === 'jump') { j.push(jump(s + 20, { u: (R() - 0.5) * 8, h: 2 + z * 1.4, len: 9 + z * 3, w: 9, gap: 9 + z * 9, land: 30 + z * 16, bump: 3 + z * 5 })); s += 125 + z * 45; }
+        else if (k === 'cliff') { c.push({ s: s + 28, d: 3 + z * 4, u: 0, w: 60 }); s += 125; }
+        else { const T = ['rail', 'box', 'kink', 'rainbow']; for (const u of z < 0.5 ? [-6, 6] : [-9, 0, 9]) r.push(rail(s, 14 + Math.floor(R() * 9), { u, type: wild ? 'log' : T[Math.floor(R() * 4)] })); s += 78; }
+      }
+      return { cliffs: c, jumps: j, rails: r };
+    } };
+}
+{ const d = new Date(); LEVELS.push(dailyLevel(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())); }
+
 export const goalText = g => ({
-  score: `Score ${g.n.toLocaleString('en-US')}`, gates: `Pass ${g.n} gates`, air: `${g.n} s of air in one jump`, rails: `Slide ${g.n} rails or boxes`,
+  score: `Score ${(g.n || 0).toLocaleString('en-US')}`, gates: `Pass ${g.n} gates`, air: `${g.n} s of air in one jump`, rails: `Slide ${g.n} rails or boxes`,
   spin: `Land a ${g.n} or bigger`, near: `Skim past ${g.n} trees`, noCrash: 'Reach the bottom without a crash', pipe: `Land ${g.n} pipe airs`,
-  survive: 'Outrun the avalanche', speed: `Hit ${g.n} km/h`,
+  survive: 'Outrun the avalanche', speed: `Hit ${g.n} km/h`, letters: 'Collect S-T-E-E-Z-E', combo: `Link ${g.n} tricks in one combo`, trick: g.label,
 })[g.t];

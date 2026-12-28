@@ -22,6 +22,10 @@ export const TOPS = [
   { name: 'Black hoodie', kind: 'hoodie', pat: 'bolt', c: ['#1a1b1d', '#e9e7e1', '#e9e7e1'] },
   { name: 'Lilac hoodie', kind: 'hoodie', pat: 'plain', c: ['#a594c4', '#a594c4', '#a594c4'] },
   { name: 'Rust puffer', kind: 'puffer', c: ['#c4491d', '#23272b', '#0e0f10'] },
+  { name: 'Aurora knit', kind: 'knit', pat: 'peak', c: ['#14203a', '#37c9a0', '#b07cff'], lv: 3 },
+  { name: 'Bumblebee', kind: 'knit', pat: 'stripe', c: ['#1b1b1d', '#f0b929', '#1b1b1d'], lv: 5 },
+  { name: 'Candy check', kind: 'knit', pat: 'check', c: ['#f28fb1', '#fff1e4', '#fff1e4'], lv: 7 },
+  { name: 'Gold puffer', kind: 'puffer', c: ['#d29a2a', '#1c1a16', '#0e0f10'], lv: 9 },
 ];
 export const PANTS = [
   { name: 'Plain black', pat: 'twill', c: ['#202124'] }, { name: 'Charcoal', pat: 'twill', c: ['#4c4945'] }, { name: 'Light grey', pat: 'twill', c: ['#b0a99d'] }, { name: 'Khaki', pat: 'twill', c: ['#a8946f'] },
@@ -45,6 +49,10 @@ export const BOARDS = [
   { name: 'Sundown 154', type: 'Big-air twin', st: [3, 4, 5, 2], len: 0.98, wid: 1, a: '#f3dcb0', b: '#d8512c', c: '#7d2a4a', pat: 5 },
   { name: 'Ska 149', type: 'Jib stick', st: [1, 5, 5, 2], len: 0.93, wid: 1.03, a: '#f2efe8', b: '#141414', c: '#d92b2b', pat: 6 },
   { name: 'Cedar 160', type: 'Retro surf shape', st: [4, 3, 3, 4], len: 1.03, wid: 1.07, nose: 1, tail: 1, a: '#b9824c', b: '#2a5f5a', c: '#f2e3c4', pat: 7 },
+  { name: 'Borealis 157', type: 'Quick all-rounder', st: [4, 4, 3, 3], len: 1, wid: 1, a: '#0e1630', b: '#35d0a5', c: '#a77bff', pat: 1, lv: 2 },
+  { name: 'Obsidian 153', type: 'Pro park twin', st: [3, 5, 4, 3], len: 0.97, wid: 1, a: '#0d0e10', b: '#3a3e45', c: '#ff4a1c', pat: 2, lv: 4 },
+  { name: 'Blossom 155', type: 'Soft butter board', st: [3, 5, 5, 3], len: 0.98, wid: 1.02, a: '#f7c6d2', b: '#e0567e', c: '#fffaf2', pat: 4, lv: 6 },
+  { name: 'Gold Rush 160', type: 'Does everything', st: [5, 4, 5, 4], len: 1.02, wid: 1, a: '#d9a22b', b: '#1a1712', c: '#fff3cf', pat: 0, lv: 8 },
 ];
 
 const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };

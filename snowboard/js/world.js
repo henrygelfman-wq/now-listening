@@ -77,7 +77,7 @@ export class World {
     for (const [k, c] of this.chunks) if (k < a || k > b) { this.kill(c); this.chunks.delete(k); }
     for (let k = a; k <= b; k++) { const ds = k - i < 7 ? 1 : 4, c = this.chunks.get(k); if (c && c.ds <= ds) continue; if (budget-- <= 0) break; if (c) this.kill(c); this.chunks.set(k, this.chunk(k, ds)); }
     if (Math.abs(s - this.lastFill) > 9 || all) { this.lastFill = s; this.fill(s, a, b); }
-    for (const f of this.anim) f(U.uTime.value);
+    this.at = s; for (const f of this.anim) f(U.uTime.value);
   }
   sc(k) { let v = this.scat.get(k); if (!v) { v = this.course.scatter(k, SIZE); this.scat.set(k, v); } return v; }
   fill(s, a, b) {
@@ -129,7 +129,20 @@ export class World {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); const p = new T.Points(g, gm); p.frustumCulled = false; this.props.add(p); }
     if (d.park) { // feature flags and feather banners by each kicker
       const fl = c.jumps.length ? c.jumps : [90, 280, 460, 640, 820].map(s => ({ s, u: 0, w: 27, len: 4 })), g = banner(), mt = patch(new T.MeshLambertMaterial({ map: bannerTex(), side: T.DoubleSide }), { key: 'flag', vert: 'transformed.z+=sin(uTime*5.+position.x*4.+position.y)*.08*uv.x;' }), m = inst(g, mt, fl.length * 2), pl = inst(cyl(0.025, 3.9, 0, 1.9, 0, 6), vc.clone().constructor === 0 ? vc : lam(0x20262a), fl.length * 2); fl.forEach((j, i) => [-1, 1].forEach((sd, k) => { M.compose(at(j.s - 1, j.u + sd * (j.w / 2 + 1.6)), I, one); m.setMatrixAt(i * 2 + k, M); pl.setMatrixAt(i * 2 + k, M); })); }
-    this.finish(c, at);
+    this.letters(c); if (d.park || d.pipe) this.crowd(c, at); this.finish(c, at);
+  }
+  letters(c) { // glowing S-T-E-E-Z-E pickups
+    this.pick = c.letters.map(l => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); const q = g.createRadialGradient(64, 64, 20, 64, 64, 64); q.addColorStop(0, 'rgba(255,74,28,.95)'); q.addColorStop(0.62, 'rgba(255,74,28,.9)'); q.addColorStop(0.68, 'rgba(255,225,200,1)'); q.addColorStop(0.76, 'rgba(255,225,200,.9)'); q.addColorStop(0.8, 'rgba(255,120,60,.35)'); q.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '800 italic 76px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.fillText(l.ch, 62, 90); const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+      const m = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false })); m.position.set(l.x, l.y, -l.s); m.scale.setScalar(1.9); m.renderOrder = 4; this.props.add(m); return m; });
+    this.anim.push(t => this.pick.forEach((m, i) => { const l = c.letters[i]; if (l.got) { const k = m.userData.k = (m.userData.k || 0) + 0.06; m.scale.setScalar(1.9 + k * 2); m.material.opacity = Math.max(0, 1 - k); m.visible = k < 1; } else { m.userData.k = 0; m.visible = true; m.material.opacity = 1; m.position.y = l.y + Math.sin(t * 2.4 + i) * 0.16; m.scale.setScalar(1.9 + Math.sin(t * 4 + i) * 0.07); } }));
+  }
+  crowd(c, at) { // people watching beside the landings
+    const d = c.def, R = rng(d.seed + 5), spots = c.jumps.length ? c.jumps.map(j => [j.s + j.gap * 0.5, j.u, j.w / 2 + 4.5]) : [120, 260, 400, 540, 680].map(s => [s, 0, d.half + 1.2]), per = this.tier ? 26 : 14, n = spots.length * per + 30, jk = [0xd8431f, 0x23272b, 0x2b6cb0, 0xe9b44c, 0x3c7a57, 0xd9d4c8, 0x7a4fa0, 0xb63e5a], pt = [0x24272c, 0x5a5346, 0x3a4a63, 0x1b1c1f];
+    const leg = merge([[box(0.15, 0.85, 0.17, -0.1, 0.42, 0), 0xffffff], [box(0.15, 0.85, 0.17, 0.1, 0.42, 0), 0xffffff]]), top = merge([[new T.CapsuleGeometry(0.21, 0.42, 3, 8).scale(1.08, 1, 0.78).translate(0, 1.1, 0), 0xffffff], [new T.SphereGeometry(0.135, 10, 8).translate(0, 1.67, 0), 0xffffff]]), arm = merge([[new T.CapsuleGeometry(0.062, 0.5, 2, 6).rotateZ(0.42).translate(-0.4, 1.62, 0), 0xffffff], [new T.CapsuleGeometry(0.062, 0.5, 2, 6).rotateZ(-0.42).translate(0.4, 1.62, 0), 0xffffff]]), face = new T.SphereGeometry(0.1, 8, 6).translate(0, 1.63, 0.06).toNonIndexed();
+    const vc = patch(new T.MeshLambertMaterial({ color: 0xffffff }), { key: 'crowd' }), sets = [leg, top, arm, face].map(g => { const m = new T.InstancedMesh(g, vc, n); m.frustumCulled = false; m.castShadow = true; this.props.add(m); return m; }), ppl = [], col = new T.Color(); let k = 0;
+    const put = (s, u, lookU) => { if (k >= n) return; at(s, u); ppl.push({ x: P.x, y: P.y - 0.04, z: P.z, r: Math.atan2(lookU - u, 0.001) + (R() - 0.5) * 0.7, h: 0.9 + R() * 0.18, ph: R() * 6.28, e: R() }); sets[0].setColorAt(k, col.set(pt[Math.floor(R() * 4)])); const c1 = jk[Math.floor(R() * 8)]; sets[1].setColorAt(k, col.set(c1)); sets[2].setColorAt(k, col.set(c1)); sets[3].setColorAt(k, col.set([0xc58f70, 0x8a5a3c, 0xe0b090][Math.floor(R() * 3)])); k++; };
+    for (const [s, u, o] of spots) for (let i = 0; i < per; i++) { const sd = i % 2 ? 1 : -1; put(s + (R() - 0.3) * 24, u + sd * (o + R() * R() * 4), u); } for (let i = 0; i < 30; i++) put(d.length + (R() - 0.2) * 26, (i % 2 ? 1 : -1) * (d.half * 0.8 + 1 + R() * 4), 0);
+    for (const m of sets) m.count = k; this.cheer = 0; let lt = -1; this.anim.push(t => { if (t - lt < 0.03 && t >= lt) return; lt = t; this.cheer = Math.max(0, this.cheer - 0.012); const z0 = -(this.at || 0); ppl.forEach((p, i) => { if (Math.abs(p.z - z0) > 130 && p.done) return; p.done = true; const ex = Math.min(1, 0.25 + this.cheer * 1.4) * (0.4 + p.e), hop = Math.max(0, Math.sin(t * 9 * (0.8 + p.e * 0.4) + p.ph)) * 0.2 * ex; M.compose(P.set(p.x, p.y + hop, p.z), Qt.setFromAxisAngle(UP, p.r), S3.setScalar(p.h)); sets[0].setMatrixAt(i, M); sets[1].setMatrixAt(i, M); sets[3].setMatrixAt(i, M); if (this.cheer + p.e < 0.75) M.makeScale(0, 0, 0); sets[2].setMatrixAt(i, M); }); for (const m of sets) m.instanceMatrix.needsUpdate = true; });
   }
   finish(c, at) {
     const d = c.def, s = d.length, g = new T.Group(); at(s, 0); g.position.copy(P); this.props.add(g); const y = u => c.terrain(c.cx(s) + u, s) - P.y;

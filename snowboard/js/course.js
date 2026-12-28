@@ -7,7 +7,7 @@ export class Course {
     const b = def.build();
     this.cliffs = b.cliffs; this.jumps = b.jumps; this.rails = b.rails;
     this.gates = []; this.lamps = [];
-    const p = this.path = s => def.powder && !def.avalanche ? 13 * Math.sin(s / 47) + 6 * Math.sin(s / 19 + 1) : 0;
+    const p = this.path = s => def.powder && !def.avalanche && !def.open ? 13 * Math.sin(s / 47) + 6 * Math.sin(s / 19 + 1) : 0;
     for (const j of this.jumps) if (j.onPath) j.u = p(j.s);
     for (const r of this.rails) if (r.onPath) r.u = p(r.s0);
     if (def.gates) for (let s = 90, i = 0; s < def.length - 90; s += 72, i++) this.gates.push({ s, u: (i % 2 ? 1 : -1) * (5 + 5 * hash(i, 3)), hit: false });
@@ -26,6 +26,20 @@ export class Course {
         r.pts.push([x + (this.cx(r.s1) - this.cx(r.s0)) * t, y, -s]);
       }
     }
+    this.letters = this.placeLetters();
+  }
+  // six letters down the run: over jumps, along rails, on the pipe walls or out on the snow
+  placeLetters() {
+    const L = this.def.length, w = (L - 190) / 6, used = new Set();
+    return [...'STEEZE'].map((ch, i) => {
+      const a = 80 + i * w, b = a + w, mid = (a + b) / 2, near = (l, k) => l.filter(o => o[k] > a && o[k] < b && !used.has(o)).sort((x, y) => Math.abs(x[k] - mid) - Math.abs(y[k] - mid))[0]; let s = mid, x, y;
+      if (this.def.pipe) { s = Math.min(s, this.def.pipe.s1 - 30); x = (i % 2 ? 1 : -1) * (this.def.pipe.flat + this.def.pipe.run - 1); y = this.height(x, s) + 2.4; return { ch, s, x, y, i }; }
+      const j = near(this.jumps, 's'), r = near(this.rails, 's0');
+      if (j && (i % 2 || !r)) { s = j.s + j.gap * 0.45; x = this.cx(s) + j.u; y = this.height(this.cx(j.s) + j.u, j.s - 0.05) + 2.6; }
+      else if (r) { used.add(r); s = lerp(r.s0, r.s1, 0.6); const n = r.pts.length - 1, t = 0.6 * n, q = Math.floor(t); x = lerp(r.pts[q][0], r.pts[q + 1][0], t - q); y = lerp(r.pts[q][1], r.pts[q + 1][1], t - q) + 1.3; }
+      else { x = this.cx(s) + this.path(s) + (this.def.treeline === 0 ? 0 : (hash(i, 5, this.def.seed) - 0.5) * this.def.half); y = this.height(x, s) + 1.3; }
+      return { ch, s, x, y, i };
+    });
   }
   cx(s) { const d = this.def; return d.wander * (Math.sin(s / 210 + d.seed) - Math.sin(d.seed)) * smooth(0, 160, s); }
 

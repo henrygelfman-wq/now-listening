@@ -24,11 +24,11 @@ export class Sim {
     this.charge = 0; this.wasHold = false; this.lean = 0; this.skid = 0; this.brake = 0; this.tuck = 0; this.rail = null; this.railYaw = 0; this.press = 0;
     this.grab = -1; this.grabT = 0; this.grabs = {}; this.imp = 0; this.crashT = 0; this.safeT = 0; this.landN = new V(0, 1, 0); this.tland = 9; this.contact = 1;
     this.score = 0; this.combo = []; this.comboPts = 0; this.comboT = 0; this.flow = 0; this.done = false; this.log = []; this.predT = 0; this.pipeAir = 0;
-    this.stat = { gates: 0, air: 0, rails: 0, spin: 0, near: 0, crashes: 0, pipe: 0, speed: 0, best: 0, bestName: '', survive: 0 };
+    this.stat = { gates: 0, air: 0, rails: 0, spin: 0, near: 0, letters: 0, combo: 0, crashes: 0, pipe: 0, speed: 0, best: 0, bestName: '', survive: 0 };
     this.aval = this.c.def.avalanche ? -70 : null; this.nearDone = new Set(); this.takeSw = 1; this.lockN = 0;
     this.spinT = this.flipT = this.spinD = this.flipD = 0; this.arm = false; this.nollie = false; this.railSpin = 0; this.railOff = 0; this.blunt = 0;
     this.butter = 0; this.bEnd = 1; this.bT = 0; this.bYaw = 0; this.bv = 0; this.bTgt = 0; this.bD = 0; this.styOk = true; this.wasSty = false;
-    for (const g of this.c.gates) g.hit = false;
+    for (const g of this.c.gates) g.hit = false; for (const l of this.c.letters) l.got = false; this.takeT = 0;
     basisQ(this.d, this.c.normal(this.p.x, 6, this.n), this.q); this.B.copy(this.q);
   }
   get s() { return -this.p.z; }
@@ -100,6 +100,8 @@ export class Sim {
       const pop = 2.6 + this.charge * (2.3 + this.opts.st[2] * 0.3) + (this.flow >= 1 ? 0.8 : 0);
       v.addScaledVector(c.inPipe(-p.z) ? n : t2.copy(n).lerp(UP, 0.6).normalize(), c.inPipe(-p.z) && Math.abs(p.x) > 6 ? 0.4 : pop);
       if (c.inPipe(-p.z) && Math.abs(p.x) > 6) v.y += pop * 0.45;
+      const lip = c.inPipe(-p.z) ? null : [...c.jumps, ...c.cliffs].find(j => { const g = j.s + p.z; return g > -0.5 && g < Math.max(2.6, sp * 0.16); });
+      if (lip && this.charge > 0.5) { v.y += 1.1; this.flow = clamp(this.flow + 0.07); this.emit('perfect'); } // let go right at the lip
       popped = true; this.emit('pop', this.charge);
     }
     this.wasHold = I.hold; if (!I.hold) this.charge = damp(this.charge, 0, 14, dt);
@@ -237,7 +239,7 @@ export class Sim {
     const { p, v, n, d } = this, I = this.input, r = this.rail; this.railT += dt; this.airT = 0;
     const a = this.railAt(r, -p.z), dir = a.dir.clone();
     this.railV = Math.max(5, this.railV + (-dir.y * G - 0.02 * G - 0.004 * this.railV ** 2) * dt); v.copy(dir).multiplyScalar(this.railV); p.addScaledVector(v, dt);
-    const b = this.railAt(r, -p.z); p.x = damp(p.x, b.x, 18, dt); p.y = damp(p.y, b.y + 0.03, 40, dt);
+    this.letterCheck(); const b = this.railAt(r, -p.z); p.x = damp(p.x, b.x, 18, dt); p.y = damp(p.y, b.y + 0.03, 40, dt);
     const [dx, dy] = dirs(Math.abs(I.x) > 0.4 || !I.sty ? I.x : I.gx, Math.abs(I.y) > 0.4 || !I.sty ? I.y : I.gy), bl = I.sty && dy ? dy : 0;
     if (I.sty && !this.wasSty && !dy) { this.sw = -this.sw; this.railSpin -= PI; this.slid['Switch-up'] = (this.slid['Switch-up'] || 0) + 0.5; this.emit('rail', r); } this.wasSty = I.sty;
     this.railSpin = damp(this.railSpin, 0, 8, dt); this.blunt = damp(this.blunt, bl, 9, dt);
@@ -257,6 +259,7 @@ export class Sim {
   }
 
   // --- obstacles
+  letterCheck() { const { c, p } = this, s = -p.z; for (const l of c.letters) if (!l.got && Math.abs(l.s - s) < 2.4 && Math.abs(l.x - p.x) < 2.7 && Math.abs(l.y - p.y - 0.9) < 3.2) { l.got = true; this.stat.letters++; this.score += 500; this.emit('letter', l); } }
   hazards() {
     if (this.mode === 'crash' || this.done) return; const { c, p, v } = this, s = -p.z, i = Math.floor(s / 40);
     for (let k = i - (s % 40 < 3 ? 1 : 0); k <= i + (s % 40 > 37 ? 1 : 0); k++) {
@@ -269,6 +272,7 @@ export class Sim {
       }
       for (const r of sc.rocks) { if (r.deco || r.z < 0.8) continue; const dx = r.x - p.x, ds = r.s - s; if (dx * dx + ds * ds < (r.z * 0.6) ** 2 && p.y < r.y + r.z * 0.6 && v.length() > 5) { this.crash('Hit rock'); v.multiplyScalar(-0.1); return; } }
     }
+    this.letterCheck();
     for (const g of c.gates) if (!g.hit && s > g.s) { g.hit = true; if (s < g.s + 3 && Math.abs(p.x - c.cx(g.s) - g.u) < 3.4) { g.ok = true; this.stat.gates++; this.addTrick('Gate', 150, true); if (this.mode === 'ground') v.multiplyScalar(1.05); this.emit('gate'); } else g.ok = false; }
   }
   scat(k) { this.sc ||= new Map(); let v = this.sc.get(k); if (!v) { v = this.c.scatter(k, 40); this.sc.set(k, v); } return v; }
@@ -311,7 +315,7 @@ export class Sim {
     pts = Math.round(pts / 10) * 10; const rep = minor ? 0 : this.log.filter(l => l.name === name).length; if (rep) pts = Math.round(pts * Math.max(0.4, 1 - rep * 0.2) / 10) * 10;
     this.combo.push(name); this.comboPts += pts; this.comboT = 0; if (!minor) this.log.push({ name, pts });
     if (pts > this.stat.best && !minor) { this.stat.best = pts; this.stat.bestName = name; }
-    this.emit('trick', { name, pts, minor, grade, mult: this.mult });
+    this.stat.combo = Math.max(this.stat.combo, this.combo.length); this.emit('trick', { name, pts, minor, grade, mult: this.mult });
   }
   get mult() { return Math.min(8, 1 + (this.combo.length - 1) * 0.5); }
   scoreStep(dt) { if (this.combo.length && this.mode === 'ground' && !(this.butter && this.bT < 3.5)) { this.comboT += dt; if (this.comboT > 2.6) this.bank(); } this.flow = clamp(this.flow - dt * (this.flow >= 1 ? 0.0 : 0.012)); if (this.flow >= 1) { this.flowT = (this.flowT || 0) + dt; if (this.flowT > 9) { this.flow = 0.2; this.flowT = 0; } } }
