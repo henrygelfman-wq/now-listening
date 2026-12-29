@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whitefall snowboarding</title>
+<meta name="claude:search" content="Whitefall, a realistic 3D snowboarding game for phone or desktop. The player starts in a village lobby to ride around in, then rides eleven mountains, from an open groomer and slopestyle parks to a floodlit superpipe, a city street at night, a live volcano, a stadium Big Air contest and an avalanche run, plus an endless mode, a park builder with shareable parks, and a new line every day. There is a World Tour season, downhill races, one-on-one trick battles and a Ride School tutorial. Two-thumb touch controls carve, jump, spin, flip, grab and slide rails for combo points, in the spirit of classic snowboard and extreme-sports games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Whitefall">
+<meta name="theme-color" content="#ffffff"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon.png"><link rel="icon" href="assets/icon.png">
+<meta name="description" content="Snowboarding on your phone. Free, no download, plays in the browser.">
+<meta property="og:type" content="website"><meta property="og:title" content="Whitefall snowboarding"><meta property="og:description" content="Free, no download. Ride big mountains as yourself, a skeleton, a yeti or a robot."><meta property="og:url" content="https://henrygelfman-wq.github.io/now-listening/snowboard/"><meta property="og:image" content="https://henrygelfman-wq.github.io/now-listening/snowboard/assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Snowboarding game view"></canvas>
+<div id="white"></div><div id="vig"></div>
+
+<div id="load"><b>Whitefall</b><svg viewBox="0 0 330 150" aria-hidden="true"><path class="rg" pathLength="1" d="M4 142 58 84 78 98 142 14 170 48 186 38 232 92 250 78 326 142"/><path class="rg" pathLength="1" d="M112 54 128 64 140 50 152 66 166 58 178 72"/><path class="run" pathLength="1" d="M144 24C160 44 128 58 142 74S184 88 166 104 108 116 128 130 196 134 214 146"/></svg><span id="loadmsg">Shaping the mountain</span><i><u id="bar"></u></i></div>
+
+<main id="menu" hidden>
+  <header><div><h1>Whitefall</h1><div id="rank"></div></div><nav><button id="bLob">Lobby</button><button id="bProg">Progress</button><button id="bSet">Settings</button></nav></header>
+  <p id="inst" hidden>For full screen: tap Share, then Add to Home Screen. <button id="instX" aria-label="Hide">Got it</button></p>
+  <section id="pick">
+    <div id="deck"><button id="prev" aria-label="Previous mountain"><svg viewBox="0 0 54 60" aria-hidden="true"><path d="M4 27.5 21 4.500Q22.500 2 25.500 2H47a5 5 0 0 1 5 5v46a5 5 0 0 1-5 5H25.500q-3 0-4.500-2.500L4 32.500Q2 30 4 27.500z" fill="#0a4f9e"/><path d="M8 28.500 24 7Q24.800 6 26 6h20a2 2 0 0 1 2 2v44a2 2 0 0 1-2 2H26q-1.200 0-2-1L8 31.500Q7 30 8 28.500z" fill="none" stroke="#fff" stroke-width="2"/><path d="M33 20 23 30l10 10M24 30h17" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="cards" tabindex="0" aria-label="Mountains"></div><button id="next" aria-label="Next mountain"><svg viewBox="0 0 54 60" aria-hidden="true"><path d="M4 27.5 21 4.500Q22.500 2 25.500 2H47a5 5 0 0 1 5 5v46a5 5 0 0 1-5 5H25.500q-3 0-4.500-2.500L4 32.500Q2 30 4 27.500z" fill="#0a4f9e"/><path d="M8 28.500 24 7Q24.800 6 26 6h20a2 2 0 0 1 2 2v44a2 2 0 0 1-2 2H26q-1.200 0-2-1L8 31.500Q7 30 8 28.500z" fill="none" stroke="#fff" stroke-width="2"/><path d="M33 20 23 30l10 10M24 30h17" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div id="modes" role="group" aria-label="Game mode"></div>
+    <div id="dock"><div id="kitrow"><button id="bBoard"><span>Gear</span></button><button id="bGear"><span>Style</span></button></div>
+    <div id="row"><button id="go">Drop in</button></div></div>
+  </section>
+</main>
+
+<div id="lob" hidden><header><div><b class="lt">Whitefall</b><span id="lRank"></span></div><nav><button id="lMap">Mountains</button><button id="lSet">Settings</button></nav></header><p id="lTip">Ride up to a sign or a rider</p><button id="lGo" hidden></button></div>
+<div id="touch" hidden><div class="pad" id="padL"><i></i></div><div class="pad" id="padR"><i></i><span></span></div><div class="pad" id="padS"><i></i><span></span></div><button id="sigB" hidden>Signature</button></div>
+<div id="hud" hidden>
+  <div id="sc"><b id="score">0</b><small id="best"></small></div>
+  <div id="prog"><i id="pr"></i><i id="av"></i></div>
+  <div id="sp"><b id="kmh">0</b><small>km/h</small></div>
+  <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <div id="flow"><i></i></div>
+  <div id="lets"></div><div id="note" role="status"></div>
+  <div id="combo"><span id="cn"></span><b id="cp"></b><i><u id="ct"></u></i></div>
+  <div id="pop"><b></b><span></span></div>
+  <div id="live"></div><div id="pos"></div><div id="cnt" role="status"></div><button id="skip" hidden>Skip</button>
+  <div id="tip"></div>
+</div>
+
+<p id="rpHint" hidden>Drag to look around, pinch to zoom</p><div id="rpBar" hidden><b id="rpName"></b><div><button id="rpP">Freeze</button><button id="rpS">Save photo</button><button id="rpX">Done</button></div></div>
+<div class="sheet" id="ph" hidden><div><h2>Your photo</h2><img id="phI" alt="Your trick"><p>Press and hold the picture to save it.</p><button class="main" id="phX">Done</button></div></div>
+<div class="sheet" id="first" hidden><div><h2>First time out?</h2><p>Ride School teaches every move in about three minutes. It waits for you, and you cannot fail.</p><button class="main" id="fSchool">Start Ride School</button><button id="fSkip">Just ride</button></div></div>
+<div class="sheet" id="stats" hidden><div><h2>Progress</h2><dl id="sNum"></dl><table id="sMt"></table><h3 id="sTn"></h3><ul id="sTr" class="gl"></ul><button class="main close">Done</button></div></div>
+<div class="sheet" id="tour" hidden><div><h2 id="tT"></h2><p id="tP"></p><ol id="tS"></ol><h3>Standings</h3><ul id="tL" class="gl"></ul><div class="foot"><button class="main" id="tGo">Ride this stop</button><button id="tKeep">Keep this result</button><button class="close">Close</button></div></div></div>
+<div class="sheet" id="jobs" hidden><div><h2>Daily jobs</h2><ul id="jL" class="gl"></ul><p id="jP"></p><button class="main close">Done</button></div></div>
+<div class="sheet" id="talk" hidden><div><h2 id="kT"></h2><p id="kB"></p><p id="kS2"></p><button class="main" id="kF"></button><button class="close">Keep riding</button></div></div>
+<div class="sheet" id="build" hidden><div><div id="kList"></div><p>Pick a piece, tap a spot. Tap it again for a bigger one, once more to clear it. Top row rides first.</p><div id="kTools"></div><div id="kGrid"></div><label class="f">Park name<input id="kN" maxlength="22" autocomplete="off" enterkeyhint="done"></label><div class="two2"><label class="f">Setting<select id="kScene"></select></label><label class="f">Slope<select id="kSlope"></select></label></div><button id="kClear">Clear all pieces</button><button id="kDel">Delete this park</button><div class="foot row3"><button class="main" id="kRide">Ride it</button><button id="kShare">Share</button><button id="kDone">Done</button></div></div></div>
+<div class="sheet" id="pause" hidden><div class="two"><div><h2>Paused</h2><ul id="pG" class="gl"></ul></div><div><button id="pRes" class="main">Keep riding</button><button id="pRe">Restart run</button><button id="pBook">Tricks</button><button id="pSet">Settings</button><button id="pQuit">Leave mountain</button></div></div></div>
+<div class="sheet" id="result" hidden><div class="two"><div><h2 id="rT"></h2><p id="rS"></p><ul id="rG" class="gl"></ul><div id="rX"></div></div><div><ol id="rL"></ol><button id="rRe" class="main">Ride again</button><button id="rPlay">Watch best trick</button><button id="rDare" hidden>Challenge a friend</button><button id="rNext">Next mountain</button><button id="rQuit">All mountains</button></div></div></div>
+<div class="sheet side" id="gear" hidden><div><div id="tabs"><button data-k="body">Body</button><button data-k="top">Tops</button><button data-k="pants">Pants</button><button data-k="head">Head</button><button data-k="lens">Goggles</button></div><div id="wear" class="sw"></div><p id="lockMsg" role="status"></p><button class="main close">Done</button></div></div>
+<div class="sheet side" id="boardSel" hidden><div><div id="kinds" class="tabs"><button data-r="board">Snowboards</button><button data-r="ski">Skis</button></div><h2 id="bName"></h2><p id="bType"></p><div id="bStats"></div><div id="boards" class="sw"></div><button class="main close">Ride this board</button></div></div>
+<div class="sheet" id="sets" hidden><div><h2>Settings</h2><button id="sBook">Trick book and Ride School</button><button id="sProg">Progress and trophies</button><button id="sShare" hidden>Send the game to a friend</button><div class="seg"><span>Camera</span><div id="oCam"><button data-c="0">Close</button><button data-c="1">Normal</button><button data-c="2">Far</button></div></div><label>Sound<input type="checkbox" id="oSound"></label><label>Music<input type="checkbox" id="oMusic"></label><label>Race my best run<input type="checkbox" id="oGhost"></label><label>Left-handed controls<input type="checkbox" id="oLefty"></label><label>Landing assist<input type="checkbox" id="oAssist"></label><label>High detail<input type="checkbox" id="oHigh"></label>
+  <button class="main close">Done</button></div></div>
+<div class="sheet" id="book" hidden><div><h2>Tricks</h2><button id="kSchool">Practise in Ride School</button>
+  <h3>Spins and flips</h3><dl><dt>Flick left thumb sideways</dt><dd>One 180 per flick. Hold it to keep spinning.</dd><dt>Flick up or down</dt><dd>Front flip or back flip. Hold for doubles and triples.</dd><dt>Flick diagonally</dt><dd>Corks, rodeos, mistys and underflips.</dd></dl>
+  <h3>Grabs</h3><dl><dt>Hold Grab and slide</dt><dd>Nose, Mute, Indy, Stalefish, Tail, Japan, Melon, Method.</dd><dt>Hold Style and slide</dt><dd>Rocket Air, Crail, Truckdriver, Roast Beef, Bloody Dracula, Stiffy, Seatbelt, Cannonball.</dd><dt>Hold Style, no slide</dt><dd>Shifty.</dd><dt>Hold any grab longer</dt><dd>Tweaks it for more points.</dd></dl>
+  <h3>On snow</h3><dl><dt>Hold Butter</dt><dd>Nose butter. Pull down for tail, sideways to spin. Keeps your combo going between jumps.</dd><dt>Jump out of a nose butter</dt><dd>Nollie.</dd></dl>
+  <h3>Rails</h3><dl><dt>Left thumb sideways</dt><dd>Boardslide or lipslide.</dd><dt>Up or down</dt><dd>Nose press or tail press.</dd><dt>Diagonal</dt><dd>Noseslide or tailslide.</dd><dt>Tap Slides</dt><dd>Switch-up. Hold it with up or down for blunt slides.</dd></dl>
+  <h3>Score more</h3><dl><dt>Perfect pop</dt><dd>Let go of Jump right at the lip for extra height.</dd><dt>Full Flow bar</dt><dd>You go faster, jump higher and spin quicker.</dd></dl>
+  <h3>Signature moves</h3><dl><dt>Fill the Flow bar, then tap Signature in a big jump</dt><dd>Superman. Push the left thumb sideways first for a Helicopter, or up or down for an Iron Cross. Get the board back before you land.</dd></dl>
+  <h3>Racing</h3><dl><dt>Tuck and draft</dt><dd>Push up to tuck. Ride close behind a rival to slipstream past.</dd></dl>
+  <h3>Halfpipe</h3><dl><dt>Flick diagonally once</dt><dd>McTwist going forward, Crippler going back.</dd><dt>Spin uphill</dt><dd>Alley-oop.</dd></dl>
+  <h3>Keyboard</h3><dl><dt>Arrows, Space, W A S D, Shift</dt><dd>Steer and rotate, jump, grab, style and butter. E does a signature move. P pauses.</dd></dl><button class="main close">Done</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
