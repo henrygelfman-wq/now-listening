@@ -1,7 +1,7 @@
 import { bindings } from "./bindings.server";
 
 // Everything is stored under the signed-in account, so opening the site up never exposes one person's planner to another.
-const PATH = /^(config|tasks|school|classes|goals|habits|days|workouts)\/[\w-]{1,80}$/;
+const PATH = /^(config|tasks|school|classes|goals|habits|days|workouts|film)\/[\w-]{1,80}$/;
 const MAX_DOC = 256 * 1024;
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });

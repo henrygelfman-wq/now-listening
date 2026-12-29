@@ -1,10 +1,10 @@
 // Storage for the website: a copy on this device, a queue of unsent changes, and a server that every device shares.
 (() => {
-  const KEY = 'planner:v1', COLS = ['config', 'tasks', 'school', 'classes', 'goals', 'habits', 'days', 'workouts'];
+  const KEY = 'planner:v1', COLS = ['config', 'tasks', 'school', 'classes', 'goals', 'habits', 'days', 'workouts', 'film'], guest = !!window.PLANNER_GUEST;
   const blank = () => ({ u: '', rev: 0, docs: {}, q: {} });
   let st; try { st = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch { st = blank(); }
   const subs = {}, js = JSON.stringify, copy = x => x == null ? null : JSON.parse(js(x)), obj = x => x && typeof x === 'object' && !Array.isArray(x);
-  let n = 0, loaded = !!st.u, state = 'start', pushing = false, pulling = null, last = 0, fails = 0, full = false, touch = Date.now(), epoch = 0;
+  let n = 0, loaded = !!st.u || guest, state = 'start', pushing = false, pulling = null, last = 0, fails = 0, full = false, touch = Date.now(), epoch = 0;
   const save = () => { try { localStorage.setItem(KEY, js(st)); full = false; } catch { full = true; } };
   // Keep what changed here, take everything else from the other device.
   function merge(base, mine, theirs) {
@@ -65,13 +65,16 @@
   const db = { doc: p => ({ set: async v => write(p, v), delete: async () => write(p, null) }), collection: c => ({ limit: () => ({ onSnapshot: f => { (subs[c] = subs[c] || []).push(f); if (loaded) f(snap(c)); } }) }) };
 
   // A small bar that only shows when something needs attention.
-  const login = '/__auth/login?return=%2F';
+  const login = '/__auth/login?return=' + encodeURIComponent(location.pathname);
   function bar() {
     let b = document.getElementById('syncbar'); const w = Object.keys(st.q).length;
     if (!loaded) { const p = document.querySelector('#boot p'); if (p && state !== 'start') p.innerHTML = state === 'signin' ? `Sign in to open your planner.<br><br><a class="btn w" href="${login}">Sign in</a>` : state === 'offline' ? 'You’re offline. Connect once to load your planner.' : 'Your planner didn’t load. Trying again.'; const i = document.querySelector('#boot i'); if (i) i.hidden = state === 'signin'; return; }
-    const t = state === 'signin' ? `<span>Signed out. Changes stay on this device.</span><a class="btn s" href="${login}">Sign in</a>` : state === 'offline' && (w || fails > 1) ? `<span>Offline. ${w ? 'Your changes will sync when you reconnect.' : 'You can keep using it.'}</span>` : state === 'error' && fails > 2 ? '<span>Sync is having trouble. Your changes are safe on this device.</span>' : '';
+    if (guest && document.getElementById('panel')) { const f = document.querySelector('.foot'); if (!f) return void (b && b.remove()); }
+    const t = state === 'signin' ? `<span>${guest && !st.u ? 'Sign in to save your progress everywhere.' : 'Signed out. Changes stay on this device.'}</span><a class="btn s" href="${login}">Sign in</a>` : state === 'offline' && (w || fails > 1) ? `<span>Offline. ${w ? 'Your changes will sync when you reconnect.' : 'You can keep using it.'}</span>` : state === 'error' && fails > 2 ? '<span>Sync is having trouble. Your changes are safe on this device.</span>' : '';
     if (!t) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'syncbar'; b.setAttribute('role', 'status'); document.body.append(b); } if (b._t !== t) { b._t = t; b.innerHTML = t; }
   }
+
+  addEventListener('planner-bar', bar);
 
   // Check often while the planner is in use, less when it sits idle or fails, never in the background.
   (function loop() { const wait = fails ? Math.min(60000, 4000 * 2 ** Math.min(fails, 4)) : Date.now() - touch > 180000 ? 30000 : 4000; setTimeout(async () => { if (!document.hidden) await pull(); loop(); }, wait); })();

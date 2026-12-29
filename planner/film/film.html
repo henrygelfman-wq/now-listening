@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Film Room: long pole training</title>
+<meta name="description" content="A 3D trainer for lacrosse defenders. Read the play, time your slides and guard a live dodger.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icons/192.png">
+<link rel="apple-touch-icon" href="/icons/180.png">
+<style>@font-face{font-family:Figtree;src:url(/fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}</style>
+<link rel="stylesheet" href="/filmroom/film.css">
+<link rel="modulepreload" href="/filmroom/three.module.min.js">
+</head>
+<body>
+<canvas id="c" aria-label="Lacrosse field"></canvas>
+<div id="marks" aria-hidden="true"></div>
+<div id="pad" hidden><div class="base"><div id="knob"></div></div></div>
+<div id="top" hidden><button class="btn" data-a="home">Exit</button><div class="mid"><b id="ttl"></b><div id="dots" role="img"></div></div><span></span></div>
+<div id="hud"></div>
+<div id="flash" aria-hidden="true"></div>
+<main id="panel" class="panel" hidden></main>
+<button id="act" hidden></button>
+<div id="toast" role="status"></div>
+<div id="load"><p>Turning on the lights</p></div>
+<script>window.PLANNER_GUEST = true;</script>
+<script src="/sync.js"></script>
+<script type="module" src="/filmroom/film.js"></script>
+</body>
+</html>

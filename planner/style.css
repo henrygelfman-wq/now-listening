@@ -206,3 +206,6 @@ ol.how{margin:0;padding-left:20px;display:grid;gap:7px}
  .set{grid-template-columns:16px minmax(0,1fr) 118px 100px 32px;gap:4px;padding:0 8px 0 10px;font-size:14px}.st{grid-template-columns:30px minmax(0,1fr) 30px;gap:0}.set .lt{font-size:12.5px;line-height:1.15}
  .vh{align-items:center}.card{padding:15px}.mo{gap:3px}.md{padding:5px}.md span{font-size:0;height:5px;width:5px;border-radius:50%;background:var(--a)}.h14 button{width:23px}.hrow{gap:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+.filml{display:flex;width:fit-content;margin-left:4px;align-items:center;gap:10px;min-height:44px;margin-top:12px;padding:0 18px 0 13px;border-radius:15px;background:rgba(8,22,24,.62);border:1px solid var(--line,rgba(255,255,255,.2));color:#fff;text-decoration:none;transition:background .2s,transform .2s}.filml:hover{background:rgba(8,30,30,.85);transform:translateY(-1px)}.filml b{font-weight:600;margin-right:6px}.filml svg{flex:none}.filmc{display:flex;align-items:center;justify-content:space-between;gap:16px}.filmc p{margin-top:4px}.filmc .btn{flex:none;text-decoration:none}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}a.btn:not(.m):not(.w){color:#fff}#syncbar{width:max-content;max-width:calc(100vw - 24px)}
