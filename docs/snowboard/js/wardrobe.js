@@ -1,6 +1,7 @@
 // Clothing and boards: what you can pick, and the fabric textures (knits are drawn stitch by stitch).
 import * as T from '../lib/three.module.min.js';
 import { noise, clamp, rng } from './util.js';
+import { lidTexture } from './anatomy.js';
 
 export const TOPS = [
   { name: 'Grey hoodie', kind: 'hoodie', pat: 'blank', c: ['#918b82'] },
@@ -47,6 +48,7 @@ export const TOPS = [
   { name: 'Navy shell', kind: 'shell', pat: 'blank', c: ['#222c44'], basic: 1 },
   { name: 'Sand shell', kind: 'shell', pat: 'blank', c: ['#bca57c'], basic: 1 },
   { name: 'White shell', kind: 'shell', pat: 'blank', c: ['#e8e7e2'], basic: 1 },
+  { name: 'No shirt', kind: 'bare', pat: 'blank', c: ['#c08a6c'] },
 ];
 export const PANTS = [
   { name: 'Plain black', pat: 'twill', c: ['#202124'] }, { name: 'Charcoal', pat: 'twill', c: ['#4c4945'] }, { name: 'Light grey', pat: 'twill', c: ['#b0a99d'] }, { name: 'Khaki', pat: 'twill', c: ['#a8946f'] },
@@ -54,13 +56,24 @@ export const PANTS = [
   { name: 'Washed denim', pat: 'denim', c: ['#38536f', '#6d8ba8'] }, { name: 'Sand cargo', pat: 'twill', c: ['#b39a6e', '#a48b60'] }, { name: 'Black XXL', pat: 'twill', c: ['#1d1e21', '#191a1c'] },
   { name: 'Woodland', pat: 'camo', c: ['#6d7049', '#3b3f2b', '#a2946a', '#23231d'] }, { name: 'Brown cord', pat: 'cord', c: ['#7a4f2e', '#5e3b21'] }, { name: 'Snow white', pat: 'twill', c: ['#e6e4de', '#d9d6cf'] }, { name: 'Tartan', pat: 'tartan', c: ['#8e2324', '#1c2a22', '#e2c35a'] },
   { name: 'Stone', pat: 'twill', c: ['#c9c1af'], basic: 1 }, { name: 'Brown', pat: 'twill', c: ['#5a4231'], basic: 1 }, { name: 'Forest', pat: 'twill', c: ['#2f4034'], basic: 1 }, { name: 'Slate', pat: 'twill', c: ['#59636e'], basic: 1 }, { name: 'Grey denim', pat: 'denim', c: ['#6b6f75', '#92979d'], basic: 1 }, { name: 'Raw denim', pat: 'denim', c: ['#1f2b40', '#34466a'], basic: 1 },
+  { name: 'No pants', pat: 'none', c: ['#e9e0c8'], bones: 1 },
 ];
 export const HEADS = [
   { name: 'Grey beanie', kind: 'beanie', c: '#8a857d' }, { name: 'Navy beanie', kind: 'beanie', c: '#24314c' }, { name: 'Cream beanie', kind: 'beanie', c: '#ddd3bd' }, { name: 'Olive beanie', kind: 'beanie', c: '#555a3f' }, { name: 'Black cap', kind: 'cap', c: '#1b1c1f' }, { name: 'Tan cap', kind: 'cap', c: '#a88d63' },
-  { name: 'Slouch beanie', kind: 'beanie', c: '#d9772b' }, { name: 'Black beanie', kind: 'beanie', c: '#1b1c1f' }, { name: 'Pom beanie', kind: 'pom', c: '#b52f2f', c2: '#f0e8d8' }, { name: 'Cream pom', kind: 'pom', c: '#e6dcc6', c2: '#2a4a6b' }, { name: 'Helmet', kind: 'helmet', c: '#1c1f22' }, { name: 'White helmet', kind: 'helmet', c: '#e9e9e6' },
+  { name: 'Slouch beanie', kind: 'beanie', c: '#d9772b' }, { name: 'Black beanie', kind: 'beanie', c: '#1b1c1f' }, { name: 'Pom beanie', kind: 'pom', c: '#b52f2f', c2: '#f0e8d8' }, { name: 'Cream pom', kind: 'pom', c: '#e6dcc6', c2: '#2a4a6b' }, { name: 'Gloss black park', kind: 'park', c: ['#17191c'] }, { name: 'Gloss white park', kind: 'park', c: ['#eeece6'] },
   { name: 'White beanie', kind: 'beanie', c: '#eae7df', basic: 1 }, { name: 'Brown beanie', kind: 'beanie', c: '#5d4433', basic: 1 }, { name: 'Forest beanie', kind: 'beanie', c: '#2f4636', basic: 1 }, { name: 'Navy cap', kind: 'cap', c: '#222c44', basic: 1 }, { name: 'White cap', kind: 'cap', c: '#e6e3da', basic: 1 }, { name: 'Olive cap', kind: 'cap', c: '#565b41', basic: 1 },
+  { name: 'Nothing', kind: 'none', c: '#5a3b22', basic: 1 }, { name: 'Matte black park', kind: 'park', c: ['#1b1d20'], matte: 1, basic: 1 }, { name: 'Bone white park', kind: 'park', c: ['#e6e2d6'], matte: 1, basic: 1 }, { name: 'Slate park', kind: 'park', c: ['#56616b'], matte: 1, basic: 1 },
+  { name: 'Racing stripe', kind: 'park', pat: 'stripe', c: ['#0a4f9e', '#f3efe4', '#ffd11a'] }, { name: 'Woodland park', kind: 'park', pat: 'camo', c: ['#6d7049', '#3b3f2b', '#a2946a'], matte: 1 }, { name: 'Hot rod', kind: 'park', pat: 'flame', c: ['#17181a', '#e2571e', '#ffc933'] },
+  { name: 'Black skate', kind: 'skate', c: ['#17181a'], basic: 1 }, { name: 'Paint splat skate', kind: 'skate', pat: 'speck', c: ['#ece8dd', '#17181a', '#d8391e'] }, { name: 'Checker skate', kind: 'skate', pat: 'check', c: ['#17181a', '#ece8dd'] }, { name: 'Half and half skate', kind: 'skate', pat: 'split', c: ['#d9a22b', '#20344f'] },
+  { name: 'Black visor', kind: 'visor', c: ['#1b1d20'], matte: 1, basic: 1 }, { name: 'White visor', kind: 'visor', pat: 'stripe', c: ['#eceae4', '#1b1d20', '#1b1d20'] }, { name: 'Forest visor', kind: 'visor', c: ['#2c4434'], matte: 1 },
+  { name: 'Black full face', kind: 'full', c: ['#1a1c1f'], matte: 1, basic: 1 }, { name: 'Red full face', kind: 'full', pat: 'stripe', c: ['#b3261e', '#f3efe4', '#17181a'] }, { name: 'Splat full face', kind: 'full', pat: 'speck', c: ['#f0ece2', '#0a4f9e', '#ffd11a'] },
+  { name: 'Brown bear', kind: 'bear', c: ['#6e4a2e'] }, { name: 'Polar bear', kind: 'bear', c: ['#efeae0'] }, { name: 'Black bucket', kind: 'bucket', c: ['#1d1e21'], basic: 1 }, { name: 'Sand bucket', kind: 'bucket', c: ['#b79f74'], basic: 1 }, { name: 'Checker bucket', kind: 'bucket', pat: 'check', c: ['#17181a', '#ece8dd'] },
 ];
-export const LENSES = [{ name: 'Ember', c: '#ff7a2a' }, { name: 'Ice', c: '#5a9cff' }, { name: 'Mint', c: '#4fd0a8' }, { name: 'Rose', c: '#ff5a9d' }, { name: 'Gold', c: '#ffc933' }, { name: 'Smoke', c: '#77818c' }];
+export const LENSES = [{ name: 'Ember', c: '#ff7a2a' }, { name: 'Ice', c: '#5a9cff' }, { name: 'Mint', c: '#4fd0a8' }, { name: 'Rose', c: '#ff5a9d' }, { name: 'Gold', c: '#ffc933' }, { name: 'Smoke', c: '#77818c' }, { name: 'No goggles', c: 'none', bones: 1 }];
+export const BODIES = [
+  { name: 'Tan', skin: '#c08a6c' }, { name: 'Fair', skin: '#e3b798' }, { name: 'Brown', skin: '#8a5a3e' }, { name: 'Deep', skin: '#52342a' },
+  { name: 'Skeleton', bone: '#dfcfa8' }, { name: 'Black bones', bone: '#34353a', rough: 0.35 }, { name: 'Glow bones', bone: '#9fe8b0', glow: '#2fd06a' }, { name: 'Gold bones', bone: '#e2ae42', metal: 1, rough: 0.28 },
+];
 
 // stats 1-5: speed, spin, pop, edge hold. len/wid scale the shape; tail 1 = swallowtail
 export const BOARDS = [
@@ -123,11 +136,14 @@ export function pantsTexture(p) { // 0.6 m square, repeats
   g.putImageData(im, 0, 0); return tex(c, true);
 }
 export function swatch(kind, o) { // small preview for the menu
-  const t = kind === 'top' ? (o.kind === 'puffer' ? null : topTexture(o)) : kind === 'pants' ? pantsTexture(o) : null, [c, g] = canvas(140, 140);
+  const t = kind === 'top' ? (o.kind === 'puffer' || o.kind === 'bare' ? null : topTexture(o)) : kind === 'pants' && o.pat !== 'none' ? pantsTexture(o) : null, [c, g] = canvas(140, 140);
+  if (kind === 'body') { const f = o.bone || o.skin; g.fillStyle = f; if (o.bone) { g.beginPath(); g.ellipse(70, 58, 45, 44, 0, 0, 7); g.fill(); g.beginPath(); g.roundRect(43, 78, 54, 38, 9); g.fill(); g.fillStyle = f === '#34353a' ? '#0c0c0e' : '#1c1712'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(70 + s * 19, 63, 12.5, 12, s * 0.2, 0, 7); g.fill(); } g.beginPath(); g.moveTo(70, 76); g.lineTo(77, 90); g.lineTo(63, 90); g.fill(); g.fillRect(46, 101, 48, 3); for (let i = 0; i < 6; i++) g.fillRect(49 + i * 8, 95, 2, 15); } else { g.beginPath(); g.ellipse(70, 60, 33, 42, 0, 0, 7); g.fill(); g.fillRect(56, 90, 28, 26); g.beginPath(); g.ellipse(70, 134, 56, 26, 0, Math.PI, 0); g.fill(); g.fillStyle = '#5a3b22'; g.beginPath(); g.ellipse(70, 47, 36, 34, 0, Math.PI, 0); g.fill(); } return c; }
+  if (o.kind === 'bare' || o.pat === 'none' || o.c === 'none' || o.kind === 'none') { g.strokeStyle = '#8b9196'; g.lineWidth = 7; g.beginPath(); g.arc(70, 70, 40, 0, 7); g.moveTo(42, 98); g.lineTo(98, 42); g.stroke(); return c; }
+  if (kind === 'head' && Array.isArray(o.c)) { const m = lidTexture(o), k = o.kind, cv = m.image; g.save(); g.beginPath(); if (k === 'bucket') { g.moveTo(40, 38); g.quadraticCurveTo(70, 26, 100, 38); g.lineTo(108, 78); g.lineTo(130, 104); g.quadraticCurveTo(70, 122, 10, 104); g.lineTo(32, 78); } else { if (k === 'bear') { g.arc(34, 34, 17, 0, 7); g.moveTo(106, 34); g.arc(106, 34, 17, 0, 7); } g.moveTo(16, 84); g.bezierCurveTo(10, 14, 130, 6, 128, 74); g.lineTo(k === 'skate' ? 128 : 134, 80); g.lineTo(76, 82); if (k === 'full') { g.lineTo(76, 104); g.lineTo(132, 100); g.lineTo(126, 128); g.lineTo(44, 128); g.quadraticCurveTo(18, 118, 16, 84); } else { g.lineTo(62, 96); g.lineTo(26, 112); } } g.clip(); g.drawImage(cv, 0, 80, 512, 432, 4, 8, 134, 124); if (k === 'bucket') { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 76, 140, 5); } g.restore(); if (k !== 'bucket' && k !== 'full') { g.fillStyle = '#26282b'; g.beginPath(); g.ellipse(50, 106, 17, 20, 0.15, 0, 7); g.fill(); } if (k === 'visor') { g.fillStyle = '#5d6b78'; g.beginPath(); g.moveTo(70, 72); g.lineTo(131, 68); g.quadraticCurveTo(136, 100, 120, 114); g.quadraticCurveTo(92, 116, 74, 100); g.fill(); } m.dispose(); return c; }
   if (kind === 'top') { g.beginPath(); for (const [x, y] of [[48, 10], [92, 10], [132, 40], [116, 74], [104, 62], [104, 132], [36, 132], [36, 62], [24, 74], [8, 40]]) g.lineTo(x, y); g.clip(); if (t) { g.drawImage(t.image, 130, 0, 764, 1200, 6, -14, 128, 156); } else { for (let i = 0; i < 9; i++) { g.fillStyle = i < 3 ? o.c[1] : o.c[0]; g.fillRect(0, 10 + i * 14, 140, 13); } } }
   else if (kind === 'pants') { g.beginPath(); for (const [x, y] of [[40, 6], [100, 6], [124, 134], [76, 134], [70, 54], [64, 134], [16, 134]]) g.lineTo(x, y); g.clip(); g.drawImage(t.image, 0, 0, 140, 140); }
   else if (kind === 'head' && o.kind === 'cap') { g.fillStyle = o.c; g.beginPath(); g.ellipse(76, 84, 46, 50, 0, Math.PI, 0); g.fill(); g.fillStyle = shade(o.c, 0.75); g.beginPath(); g.ellipse(34, 86, 32, 9, -0.12, 0, 7); g.fill(); }
-  else if (kind === 'head') { g.fillStyle = o.c; g.beginPath(); g.ellipse(70, 84, 46, 58, 0, Math.PI, 0); g.fill(); if (o.kind === 'helmet') g.fillRect(20, 80, 106, 16); else { g.fillStyle = o.c2 || shade(o.c, 0.8); g.fillRect(20, 78, 100, 26); } if (o.kind === 'pom') { g.fillStyle = o.c2; g.beginPath(); g.arc(70, 24, 19, 0, 7); g.fill(); } }
+  else if (kind === 'head') { g.fillStyle = o.c; g.beginPath(); g.ellipse(70, 84, 46, 58, 0, Math.PI, 0); g.fill(); g.fillStyle = o.c2 || shade(o.c, 0.8); g.fillRect(20, 78, 100, 26); if (o.kind === 'pom') { g.fillStyle = o.c2; g.beginPath(); g.arc(70, 24, 19, 0, 7); g.fill(); } }
   else { const q = g.createLinearGradient(0, 40, 140, 100); q.addColorStop(0, o.c); q.addColorStop(0.5, shade(o.c, 1.35)); q.addColorStop(1, shade(o.c, 0.45)); g.fillStyle = '#15171a'; g.beginPath(); g.roundRect ? g.roundRect(8, 38, 124, 66, 30) : g.rect(8, 38, 124, 66); g.fill(); g.fillStyle = q; g.beginPath(); g.roundRect ? g.roundRect(17, 46, 106, 50, 23) : g.rect(17, 46, 106, 50); g.fill(); }
   t?.dispose(); return c;
 }
