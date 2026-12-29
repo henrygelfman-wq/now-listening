@@ -106,6 +106,16 @@ export const BOARDS = [
   { name: 'Plain Olive 156', type: 'Simple freerider', st: [3, 2, 3, 5], len: 1, wid: 1.03, a: '#4f553c', b: '#3d422f', c: '#d8d2b8', pat: 8, basic: 1 },
   { name: 'Two Tone 152', type: 'Light and poppy', st: [2, 4, 5, 2], len: 0.96, wid: 1, a: '#d9d2c2', b: '#8a3b2c', c: '#8a3b2c', pat: 9, basic: 1 },
   { name: 'Podium 157', type: 'World Tour prize, quick everywhere', st: [5, 5, 4, 4], len: 1, wid: 1, a: '#f4f1e8', b: '#c4951f', c: '#14110a', pat: 5, cup: 1 },
+  { name: 'Piste Red 172', type: 'All-mountain twin tips', st: [3, 3, 3, 3], ski: 1, len: 1.1, wid: 0.37, a: '#d92f22', b: '#f7f3ea', c: '#15181c', pat: 0 },
+  { name: 'Plain Black 170', type: 'Simple park skis', st: [2, 4, 4, 3], ski: 1, len: 1.08, wid: 0.36, a: '#17181b', b: '#25272b', c: '#8d9298', pat: 8, basic: 1 },
+  { name: 'Plain White 174', type: 'Simple all-rounder', st: [3, 3, 4, 3], ski: 1, len: 1.12, wid: 0.37, a: '#eceae4', b: '#dcdad3', c: '#4a4f56', pat: 8, basic: 1 },
+  { name: 'Downhill 190', type: 'Race skis, very fast', st: [5, 2, 3, 4], ski: 1, len: 1.22, wid: 0.33, a: '#f2c414', b: '#14171b', c: '#c3261d', pat: 6 },
+  { name: 'Deep End 182', type: 'Fat powder skis', st: [4, 3, 2, 4], ski: 1, len: 1.15, wid: 0.5, a: '#f1ede2', b: '#0f6fb8', c: '#0b2440', pat: 4 },
+  { name: 'Confetti 168', type: 'Park and rail skis', st: [2, 5, 4, 2], ski: 1, len: 1.06, wid: 0.37, a: '#101114', b: '#f4f4f4', c: '#e3ff3b', pat: 3 },
+  { name: 'Timberline 176', type: 'Wood-topped cruisers', st: [4, 2, 3, 4], ski: 1, len: 1.13, wid: 0.4, a: '#b9824c', b: '#2a5f5a', c: '#f2e3c4', pat: 7 },
+  { name: 'Sunset 171', type: 'Big-air twin tips', st: [3, 4, 5, 2], ski: 1, len: 1.09, wid: 0.38, a: '#f3dcb0', b: '#d8512c', c: '#7d2a4a', pat: 5 },
+  { name: 'Northern 178', type: 'Quick all-rounder', st: [4, 4, 3, 3], ski: 1, len: 1.13, wid: 0.38, a: '#0e1630', b: '#35d0a5', c: '#a77bff', pat: 1, lv: 3 },
+  { name: 'Obsidian 172', type: 'Pro park skis', st: [3, 5, 4, 3], ski: 1, len: 1.1, wid: 0.37, a: '#0d0e10', b: '#3a3e45', c: '#ff4a1c', pat: 2, lv: 5 },
 ];
 
 const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };

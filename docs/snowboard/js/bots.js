@@ -5,9 +5,9 @@ import { clamp, PI } from './util.js';
 export const RIVALS = [
   { id: 'moss', name: 'Moss', bio: 'Rides slow, never falls', look: [15, 4, 3, 2], board: 7, line: -4 },
   { id: 'juno', name: 'Juno', bio: 'Rails before breakfast', look: [12, 0, 7, 3], board: 6, line: 4 },
-  { id: 'tavi', name: 'Tavi', bio: 'Straight lines only', look: [10, 6, 5, 1], board: 2, line: 0 },
+  { id: 'tavi', name: 'Tavi', bio: 'Straight lines only', look: [10, 6, 5, 1], board: 21, line: 0 },
   { id: 'okapi', name: 'Okapi', bio: 'Pipe kid, big hair', look: [11, 12, 9, 4], board: 5, line: -5 },
-  { id: 'fern', name: 'Fern', bio: 'Knows every cliff out here', look: [9, 11, 8, 2], board: 3, line: 5 },
+  { id: 'fern', name: 'Fern', bio: 'Knows every cliff out here', look: [9, 11, 8, 2], board: 22, line: 5 },
   { id: 'dutch', name: 'Dutch', bio: 'Went pro, came back', look: [13, 7, 4, 0], board: 11, line: 0 },
 ];
 const HOME = { kestrel: 0, switchyard: 1, blackfir: 4, nightshift: 3, skyhook: 5, slush: 1, moon: 4, backstreet: 2, cinder: 5, daily: 3 };

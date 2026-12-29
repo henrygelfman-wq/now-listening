@@ -191,18 +191,18 @@ export class Trail {
     this.rt = new T.WebGLRenderTarget(1024, 1024, { depthBuffer: false }); const t = this.rt.texture; t.wrapS = t.wrapT = T.RepeatWrapping; U.uTrail.value = t;
     this.scene = new T.Scene(); this.cam = new T.Camera(); const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('off', new T.InstancedBufferAttribute(new Float32Array([-1, -1, 0, -1, 1, -1, -1, 0, 0, 0, 1, 0, -1, 1, 0, 1, 1, 1]), 2)); g.instanceCount = 9;
-    const mk = (frag, o) => { const m = new T.Mesh(g, new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, ...o, side: T.DoubleSide, uniforms: { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, w: { value: 0.3 }, e: { value: new T.Vector2() }, amt: { value: 1 } },
+    const mk = (frag, o) => { const m = new T.Mesh(g, new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, ...o, side: T.DoubleSide, uniforms: { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, w: { value: 0.3 }, e: { value: new T.Vector2() }, two: { value: 0 }, amt: { value: 1 } },
       vertexShader: `attribute vec2 off; uniform vec2 a,b; uniform float w; varying float vX; void main(){ vX=position.x; vec2 d=b-a; vec2 n=normalize(vec2(-d.y,d.x)); vec2 p=a+d*position.y+n*position.x*w; vec2 o=floor(a/${TRAIL}.); gl_Position=vec4((p/${TRAIL}.-o+off)*2.-1.,0.,1.); }`, fragmentShader: frag })); m.frustumCulled = false; this.scene.add(m); return m; };
     this.clr = mk('void main(){ gl_FragColor=vec4(0.,0.,0.,1.); }', { blending: T.NoBlending });
-    this.pen = mk('varying float vX; uniform vec2 e; uniform float amt; void main(){ float x=vX, a=abs(x); float dig=smoothstep(.62,.45,a)*(.55+.45*smoothstep(-.5,.5,x*sign(e.x))*abs(e.x)); float r=smoothstep(.5,.68,a)*smoothstep(1.,.75,a)*(.5+.5*max(0.,-x*sign(e.x))*abs(e.x)+.2); gl_FragColor=vec4(dig*amt,r*amt,0.,1.); }', { blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor });
+    this.pen = mk('varying float vX; uniform vec2 e; uniform float amt,two; void main(){ float x=mix(vX,(abs(vX)-.46)/.36,two), a=abs(x); float dig=smoothstep(.62,.45,a)*(.55+.45*smoothstep(-.5,.5,x*sign(e.x))*abs(e.x)); float r=smoothstep(.5,.68,a)*smoothstep(1.,.75,a)*(.5+.5*max(0.,-x*sign(e.x))*abs(e.x)+.2); gl_FragColor=vec4(dig*amt,r*amt,0.,1.); }', { blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor });
     this.last = null;
   }
-  update(r, p, on, w, lean) {
+  update(r, p, on, w, lean, two = 0) {
     const old = r.getRenderTarget(), ac = r.autoClear; r.autoClear = false; r.setRenderTarget(this.rt);
     if (!this.init) { this.init = 1; r.setClearColor(0, 1); r.clear(); }
     const c = this.clr.material.uniforms; c.a.value.set(p.x, p.z - 6); c.b.value.set(p.x, p.z - 11.5); c.w.value = TRAIL / 2; this.clr.visible = true;
     const u = this.pen.material.uniforms; this.pen.visible = !!(on && this.last && this.last.distanceTo(p) < 3 && this.last.distanceTo(p) > 0.001);
-    if (this.pen.visible) { u.a.value.set(this.last.x, this.last.z); u.b.value.set(p.x, p.z).add(new T.Vector2(p.x - this.last.x, p.z - this.last.z).multiplyScalar(0.15)); u.w.value = w; u.e.value.set(lean, 0); }
+    if (this.pen.visible) { u.a.value.set(this.last.x, this.last.z); u.b.value.set(p.x, p.z).add(new T.Vector2(p.x - this.last.x, p.z - this.last.z).multiplyScalar(0.15)); u.w.value = w; u.e.value.set(lean, 0); u.two.value = two; }
     r.render(this.scene, this.cam); r.setRenderTarget(old); r.autoClear = ac; this.last = on ? (this.last || new T.Vector3()).copy(p) : null;
   }
 }

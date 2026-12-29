@@ -204,3 +204,8 @@ button.main,#go,#lGo{box-shadow:0 4px 0 #c79a00,0 9px 14px rgba(5,20,40,.26);tra
 @media (orientation:landscape) and (max-height:560px){.sheet>div{padding:12px 14px}.sheet.side>div{width:374px;margin:0 6px 0 0}.foot{margin:0 -14px -12px;bottom:-12px;padding:8px 14px 10px}}
 #rank b{text-shadow:0 1px 3px rgba(0,0,0,.6)}#rank i{background:rgba(10,20,32,.4)}
 @media (orientation:landscape) and (max-height:560px){#pick{grid-template-rows:1fr auto}}
+.tabs{display:flex;gap:4px}.tabs button{position:relative;flex:1;padding:0 8px;font-size:20px;min-height:44px;background:none!important}.tabs .ul{bottom:2px;height:8px}
+#boards canvas.sk{border-radius:0;width:40px}#kitrow #bBoard canvas.sk{border-radius:0;width:23px;margin-left:-11px}
+@media (orientation:landscape) and (max-height:560px){#boardSel h2{font-size:28px}#boards canvas{height:104px;width:22px}#boards canvas.sk{width:27px}}
+#book .close,#sets .close,#stats .close{box-shadow:0 4px 0 #c79a00,0 26px 0 #fff}#book .close:active,#sets .close:active,#stats .close:active{box-shadow:0 26px 0 #fff}
+@media (orientation:landscape) and (max-height:560px){#boards canvas{height:80px;width:17px}#boards canvas.sk{width:22px}#boardSel>div{gap:4px}#boardSel h2{font-size:24px}#boards button{padding:6px 4px}#kinds button{min-height:40px}}
