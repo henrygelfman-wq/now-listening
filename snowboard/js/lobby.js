@@ -6,7 +6,7 @@ import { LEVELS } from './levels.js';
 
 export const SPOTS = [ // u = metres right, s = metres down the square
   { id: 'hill', name: 'All mountains', go: 'Pick a mountain', u: 0, s: 104 }, { id: 'big', name: 'Big Air', go: 'Enter Big Air', u: -12.5, s: 95 }, { id: 'park', name: 'Park Builder', go: 'Build a park', u: 12.5, s: 95 },
-  { id: 'board', name: 'Board shop', go: 'Try boards on', u: -13, s: 42 }, { id: 'style', name: 'Style', go: 'Change your outfit', u: -13, s: 68 }, { id: 'lodge', name: 'Lodge', go: 'See your progress', u: 13.5, s: 46 }, { id: 'tour', name: 'World Tour', go: 'Open World Tour', u: 14, s: 72 },
+  { id: 'board', name: 'Gear shop', go: 'Try boards and skis', u: -13, s: 42 }, { id: 'style', name: 'Style', go: 'Change your outfit', u: -13, s: 68 }, { id: 'lodge', name: 'Lodge', go: 'See your progress', u: 13.5, s: 46 }, { id: 'tour', name: 'World Tour', go: 'Open World Tour', u: 14, s: 72 },
   { id: 'jobs', name: 'Daily jobs', go: 'Read the board', u: 6.5, s: 32 }, { id: 'school', name: 'Ride School', go: 'Start Ride School', u: -6.5, s: 32 }];
 const base = LEVELS.find(l => l.id === 'slush');
 export const LOBBY = { ...base, id: 'lobby', name: 'Lobby', track: 'lofi', lobby: true, noFinish: true, noLetters: true, park: false, lift: false, length: 420, slope: 0.02, half: 31, wander: 0, roll: 0, rough: 0, groom: 0.35, bank: 0.55, treeline: 3, treeDensity: 0.5, seed: 58, spin: 0.4,

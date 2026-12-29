@@ -1,6 +1,7 @@
 // Everything beyond a plain run: rival riders, Ride School lessons, trophies.
 import * as T from '../lib/three.module.min.js';
 import { clamp, rng } from './util.js';
+import { skiWords } from './skis.js';
 import { TOPS, PANTS, HEADS, LENSES, BOARDS } from './wardrobe.js';
 import { Sim } from './physics.js';
 import { Rider } from './rider.js';
@@ -25,7 +26,7 @@ export class Rivals {
       const g = (def.goals.find(q => q.t === 'score') || { n: 20000 }).n * (strength || [0.45, 1, 2][heat]), r = this.on[0]; let sum = 0; for (let k = 0; k < 3; k++) { const s = new Sim(course); Object.assign(s.opts, r.sim.opts); s.reset(); const b = new Brain(s, { skill, line: r.line }); while (!s.done && s.t < 200) { b.think(); s.step(1 / 30); } sum += s.score; await rest(); } r.scale = g / Math.max(1, sum / 3);
     }
   }
-  event(r, e, d) { if (e === 'finish') r.at = r.sim.t; if (this.quiet) return; if (e === 'trick' && this.kind === 'duel' && !d.minor && d.pts * r.scale > 700) this.say(`${r.name}: ${d.name}`); if (e === 'crash') this.say(`${r.name} went down`); }
+  event(r, e, d) { if (e === 'finish') r.at = r.sim.t; if (this.quiet) return; if (e === 'trick' && this.kind === 'duel' && !d.minor && d.pts * r.scale > 700) this.say(`${r.name}: ${BOARDS[r.board].ski ? skiWords(d.name) : d.name}`); if (e === 'crash') this.say(`${r.name} went down`); }
   score(r) { return Math.round(r.sim.score * r.scale / 10) * 10; }
   step(dt, you) {
     you.draft = false; for (const r of this.on) { const s = r.sim; if (!s.done) r.brain.think(); const gap = s.s - you.s;
