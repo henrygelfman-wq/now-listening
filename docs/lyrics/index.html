@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Now Listening</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Full-screen moving lyrics for the song you're playing.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Now Listening">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<div id="art" aria-hidden="true"><img id="artImg" alt=""></div>
+<canvas id="words" aria-hidden="true"></canvas>
+<canvas id="glow" aria-hidden="true"></canvas>
+<div id="clock" aria-hidden="true"><span id="date"></span><b id="time"></b></div>
+
+<main id="home">
+  <h1>Now Listening</h1>
+  <form id="searchForm" role="search">
+    <input id="q" type="search" placeholder="Song or artist" aria-label="Song or artist" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+  </form>
+  <p id="note" role="status"></p>
+  <h2 id="listTitle" hidden>Recent</h2>
+  <ul id="list"></ul>
+  <nav id="ways">
+    <button id="demo">Watch the demo</button>
+    <button id="oneTap">Open from Apple Music in one tap</button>
+    <button id="pickFile">Play a song file</button>
+    <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac" hidden>
+  </nav>
+</main>
+
+<section id="player" aria-label="Lyrics">
+  <button id="surface" aria-label="Show or hide controls"></button>
+  <div id="songInfo"><b id="sTitle"></b><span id="sArtist"></span></div>
+  <div id="ready">
+    <p>Play the song. Tap the screen when you hear</p>
+    <strong id="firstLine"></strong>
+    <button id="pickLine">It's already playing</button>
+  </div>
+  <div id="controls">
+    <div class="pair" role="group" aria-label="Fix the timing">
+      <button id="early">Words early</button>
+      <span id="offset" aria-live="polite">In sync</span>
+      <button id="late">Words late</button>
+    </div>
+    <div class="row">
+      <button id="restart">Restart</button>
+      <button id="toggle">Pause</button>
+      <button id="showLines">Lines</button>
+      <button id="back">New song</button>
+    </div>
+  </div>
+</section>
+
+<section id="lines" aria-label="Choose a line">
+  <header><h2>Tap the line you hear</h2><button id="closeLines">Close</button></header>
+  <ol id="lineList"></ol>
+</section>
+
+<section id="how" aria-label="One tap from Apple Music">
+  <header><h2>One tap from Apple Music</h2><button id="closeHow">Close</button></header>
+  <p>Make this shortcut once. It restarts whatever is playing and opens its lyrics already in time.</p>
+  <ol>
+    <li>In the <b>Shortcuts</b> app, tap <b>+</b> and add <b>Get Current Song</b>.</li>
+    <li>Add <b>Text</b>. Put in <b>Current Song</b>, then a <b>|</b> character, then <b>Current Song</b> again. Tap the second one and choose <b>Artist</b>.</li>
+    <li>Add <b>URL Encode</b>.</li>
+    <li>Add <b>Text</b> again. Paste the address below, then add <b>URL Encoded Text</b> right after it.
+      <span class="copy"><code id="addr"></code><button id="copy">Copy</button></span></li>
+    <li>Add <b>Skip Back</b> and set it to <b>To Beginning</b>.</li>
+    <li>Add <b>Open URLs</b>, using the text from step 4.</li>
+  </ol>
+  <p>Put it on your Home Screen, the Action button or Back Tap. If the words run early or late the first time, fix it with the timing buttons. That setting is kept for next time.</p>
+</section>
+<audio id="audio" playsinline></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
