@@ -10,3 +10,5 @@ Lyrics come from LRCLIB; song search and covers from Deezer, with iTunes as back
 Recent songs stay in the phone's browser storage.
 
 Run locally: `python3 -m http.server` in this folder.
+
+Live at https://henrygelfman-wq.github.io/now-listening/lyrics/
